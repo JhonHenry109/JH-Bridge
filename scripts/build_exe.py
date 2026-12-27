@@ -1,15 +1,20 @@
-"""Empacota o JH Bridge para Windows com PyInstaller (modo one-folder).
+"""Empacota o JH Bridge para Windows com PyInstaller (pasta portátil ou EXE único).
 
 Gera:
+  dist/JH-Bridge-Windows-x64.exe e SHA-256 (com --onefile)
   dist/JH-Bridge/JH-Bridge.exe  (e pasta _internal)
   dist/JH-Bridge-v0.1.0-alpha-Windows-x64.zip
   dist/JH-Bridge-v0.1.0-alpha-Windows-x64.zip.sha256
 
-Uso: .venv/Scripts/python.exe scripts/build_exe.py
+Uso: .venv/Scripts/python.exe scripts/build_exe.py [--onefile] [--output DIRETÓRIO]
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
+import os
+import platform
+from importlib.metadata import distribution
 import shutil
 import subprocess
 import sys
@@ -37,14 +42,39 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def checksum(path: Path) -> str:
+    digest = sha256_file(path)
+    path.with_suffix(path.suffix + ".sha256").write_text(
+        f"{digest}  {path.name}\n", encoding="utf-8")
+    return digest
+
+
+def extra_licenses() -> list[tuple[Path, str]]:
+    files = [(Path(sys.base_prefix) / "LICENSE.txt", "Python")]
+    for package in ("openpyxl", "et-xmlfile"):
+        dist = distribution(package)
+        for entry in dist.files or ():
+            if entry.name.startswith("LICENCE."):
+                files.append((Path(dist.locate_file(entry)), package))
+    return files
+
+
 def main():
-    py = str(ROOT / ".venv" / "Scripts" / "python.exe")
-    sep = ";" if sys.platform == "win32" else ":"
-    if DIST.exists():
-        shutil.rmtree(DIST)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--onefile", action="store_true", help="Gerar um único EXE independente")
+    parser.add_argument("--output", type=Path, default=DIST, help="Pasta de saída")
+    opts = parser.parse_args()
+    if sys.platform != "win32" or platform.machine().lower() not in ("amd64", "x86_64") or sys.maxsize <= 2**32:
+        parser.error("O pacote Windows x64 deve ser gerado com Python x64 em Windows x64.")
+    output = opts.output.resolve()
+    app_dir = output / APP_DIR.name
+    zip_path = output / ZIP_PATH.name
+    name = "JH-Bridge-Windows-x64" if opts.onefile else "JH-Bridge"
+    sep = os.pathsep
     args = [
-        py, "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--windowed",
-        "--name", "JH-Bridge",
+        sys.executable, "-m", "PyInstaller", "--noconfirm", "--noupx",
+        "--onefile" if opts.onefile else "--onedir", "--windowed",
+        "--distpath", str(output), "--name", name,
         "--icon", str(ROOT / "app" / "resources" / "logo.ico"),
         "--add-data", f"app/resources{sep}app/resources",
         "--add-data", f"knowledge{sep}knowledge",
@@ -67,43 +97,53 @@ def main():
         "--exclude-module", "PySide6.QtPdf",
         "--exclude-module", "PySide6.QtPdfWidgets",
         "--exclude-module", "PySide6.QtNetwork",
-        str(ROOT / "run.py"),
     ]
-    run(args)
+    licenses = extra_licenses()
+    if opts.onefile:
+        for item in ("LICENSE.md", "THIRD_PARTY_NOTICES.md", "LICENSES"):
+            target = "LICENSES" if item == "LICENSES" else "."
+            args.extend(["--add-data", f"{item}{sep}{target}"])
+        for src, package in licenses:
+            args.extend(["--add-data", f"{src}{sep}LICENSES/{package}"])
+    run([*args, str(ROOT / "run.py")])
 
-    exe = APP_DIR / "JH-Bridge.exe"
+    if opts.onefile:
+        exe = output / f"{name}.exe"
+        print("EXE independente:", exe, exe.stat().st_size, "bytes")
+        print("SHA256:", checksum(exe))
+        return
+
+    exe = app_dir / "JH-Bridge.exe"
     if not exe.exists():
         raise SystemExit("JH-Bridge.exe não foi gerado.")
 
     # documentação básica e licenças dentro da distribuição
-    shutil.copy2(ROOT / "README.md", APP_DIR / "README.md")
-    (APP_DIR / "docs").mkdir(exist_ok=True)
+    shutil.copy2(ROOT / "README.md", app_dir / "README.md")
+    (app_dir / "docs").mkdir(exist_ok=True)
     for doc in (ROOT / "docs").glob("*.md"):
-        shutil.copy2(doc, APP_DIR / "docs" / doc.name)
-    lic_dest = APP_DIR / "LICENSES"
-    if lic_dest.exists():
-        shutil.rmtree(lic_dest)
-    shutil.copytree(ROOT / "LICENSES", lic_dest)
+        shutil.copy2(doc, app_dir / "docs" / doc.name)
+    lic_dest = app_dir / "LICENSES"
+    shutil.copytree(ROOT / "LICENSES", lic_dest, dirs_exist_ok=True)
+    for src, package in licenses:
+        (lic_dest / package).mkdir(exist_ok=True)
+        shutil.copy2(src, lic_dest / package)
     for name in ("THIRD_PARTY_NOTICES.md", "LICENSE.md"):
         src = ROOT / name
         if src.exists():
-            shutil.copy2(src, APP_DIR / name)
+            shutil.copy2(src, app_dir / name)
 
     # ZIP
-    if ZIP_PATH.exists():
-        ZIP_PATH.unlink()
-    with zipfile.ZipFile(ZIP_PATH, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
-        for path in sorted(APP_DIR.rglob("*")):
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        for path in sorted(app_dir.rglob("*")):
             if path.is_file():
-                zf.write(path, Path("JH-Bridge") / path.relative_to(APP_DIR))
-    digest = sha256_file(ZIP_PATH)
-    (DIST / f"{ZIP_PATH.name}.sha256").write_text(f"{digest}  {ZIP_PATH.name}\n", encoding="utf-8")
+                zf.write(path, Path("JH-Bridge") / path.relative_to(app_dir))
+    digest = checksum(zip_path)
 
     exe_size = exe.stat().st_size
-    folder_size = sum(p.stat().st_size for p in APP_DIR.rglob("*") if p.is_file())
+    folder_size = sum(p.stat().st_size for p in app_dir.rglob("*") if p.is_file())
     print("EXE:", exe, exe_size, "bytes")
     print("PASTA:", round(folder_size / (1024 * 1024), 1), "MB")
-    print("ZIP:", ZIP_PATH, round(ZIP_PATH.stat().st_size / (1024 * 1024), 1), "MB")
+    print("ZIP:", zip_path, round(zip_path.stat().st_size / (1024 * 1024), 1), "MB")
     print("SHA256:", digest)
 
 

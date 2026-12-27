@@ -2,10 +2,12 @@
 
 O JH Bridge 0.1.0-alpha usa componentes de terceiros. Este arquivo lista cada um, sua licença e o
 uso no projeto. Os textos integrais ficam na pasta [`LICENSES/`](LICENSES/) e são copiados para
-dentro da distribuição (`LICENSES/` ao lado de `JH-Bridge.exe`).
+dentro da distribuição. A versão ZIP mantém a pasta `LICENSES/` ao lado do executável.
+O EXE único descompacta esses arquivos em uma pasta temporária durante o uso.
 
 | Componente | Versão | Licença | Uso no JH Bridge |
 |---|---|---|---|
+| Python | 3.12 | PSF | Interpretador incluído nos dois formatos para Windows |
 | PySide6 (Qt for Python) e shiboken6 | 6.12.1 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only (distribuído sob **LGPLv3**) | Interface gráfica (Qt Widgets, QtCore, QtGui) |
 | Qt 6 (bibliotecas dinâmicas incluídas pelo PySide6) | 6.12.x | LGPLv3 / GPLv3 (The Qt Company e contribuidores) | Base do PySide6 |
 | openpyxl | 3.1.5 | MIT | Leitura de XLSX e geração de relatórios XLSX |
@@ -21,7 +23,8 @@ dentro da distribuição (`LICENSES/` ao lado de `JH-Bridge.exe`).
 ## Qt / PySide6 — LGPLv3
 
 - O JH Bridge usa PySide6 e as bibliotecas Qt **dinamicamente** (DLLs separadas na pasta
-  `_internal/PySide6`). O usuário pode substituir essas DLLs por versões compatíveis.
+  `_internal/PySide6` do ZIP). Use a versão ZIP para substituir as DLLs por versões compatíveis.
+  O EXE único extrai as mesmas bibliotecas dinamicamente a cada abertura.
 - Textos das licenças incluídos: `LICENSES/LGPL-3.0.txt` e `LICENSES/GPL-3.0.txt`
   (obtidos em https://www.gnu.org/licenses/lgpl-3.0.txt e https://www.gnu.org/licenses/gpl-3.0.txt).
 - Qt é marca registrada da The Qt Company Oy. O JH Bridge não é afiliado nem endossado pela Qt Company.
