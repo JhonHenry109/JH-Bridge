@@ -1,0 +1,8 @@
+Data;Descricao;Valor;Categoria;Tipo;Situacao;Codigo
+;Compra sem data;50,00;Mercadorias;Custo variável;Pago;X-001
+32/13/2026;Data impossível;40,00;Mercadorias;Custo variável;Pago;X-002
+15/11/2026;Valor inválido;abc;Mercadorias;Custo variável;Pago;X-003
+16/11/2026;Alugel;100,00;Alugel;Despesa fixa;Pago;X-004
+18/11/2026;Mercadoria repetida;100,00;Mercadorias;Custo variável;Pago;X-005
+18/11/2026;Mercadoria repetida;100,00;Mercadorias;Custo variável;Pago;X-005
+30/11/2026;TOTAL;999,99;;;Pago;X-999

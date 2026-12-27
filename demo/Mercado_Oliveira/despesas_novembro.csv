@@ -1,0 +1,29 @@
+﻿Data;Descricao;Valor;Categoria;Tipo;Situacao;Codigo
+01/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-001
+02/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-002
+03/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-003
+04/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-004
+05/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-005
+06/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-006
+07/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-007
+08/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-008
+09/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-009
+10/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-010
+11/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-011
+12/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-012
+13/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-013
+14/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-014
+15/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-015
+16/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-016
+17/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-017
+18/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-018
+19/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-019
+20/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-020
+21/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-021
+22/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-022
+23/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-023
+24/11/2026;Compra de mercadorias;100,00;Mercadorias;Custo variável;Pago;C-2026-11-024
+05/11/2026;Aluguel do ponto;700,00;Aluguel;Despesa fixa;Pago;F-2026-11-001
+10/11/2026;Energia elétrica;200,00;Energia elétrica;Despesa fixa;Pago;F-2026-11-002
+15/11/2026;Internet;110,00;Internet;Despesa fixa;Pago;F-2026-11-003
+20/11/2026;Ajudante;190,00;Ajudante;Despesa fixa;Pago;F-2026-11-004

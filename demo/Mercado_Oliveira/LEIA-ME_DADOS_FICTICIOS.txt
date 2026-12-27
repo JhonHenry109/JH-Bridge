@@ -1,0 +1,14 @@
+ARQUIVOS DE DEMONSTRAÇÃO — MERCADO OLIVEIRA (EMPRESA FICTÍCIA)
+
+Nenhum dado real foi usado. Os arquivos existem para testar o JH Bridge:
+
+- vendas_outubro.csv: 36 vendas de R$ 100,00 = R$ 3.600,00 de faturamento.
+- vendas_novembro.csv: 40 vendas de R$ 100,00 = R$ 4.000,00 de faturamento.
+- despesas_outubro.csv: R$ 2.160,00 de custos variáveis + R$ 1.140,00 de despesas fixas.
+- despesas_novembro.csv: R$ 2.400,00 de custos variáveis + R$ 1.200,00 de despesas fixas.
+- vendas_outubro_copia.csv: cópia idêntica de vendas_outubro.csv (teste de arquivo duplicado).
+- amostra_inconsistente.csv: linhas com data ausente, data impossível, valor inválido,
+  grafia 'Alugel', identificador repetido e total divergente. Fica em quarentena e não
+  entra nos indicadores.
+- relatorio_outubro_2026.pdf: relatório textual que cita 'extrato_bancario_outubro_2026.pdf',
+  um documento que NÃO existe na pasta (teste de documento ausente).

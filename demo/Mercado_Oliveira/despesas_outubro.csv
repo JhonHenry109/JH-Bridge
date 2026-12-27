@@ -1,0 +1,23 @@
+Data;Descricao;Valor;Categoria;Tipo;Situacao;Codigo
+02/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-001
+03/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-002
+04/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-003
+05/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-004
+06/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-005
+07/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-006
+08/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-007
+09/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-008
+10/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-009
+11/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-010
+12/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-011
+13/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-012
+14/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-013
+15/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-014
+16/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-015
+17/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-016
+18/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-017
+19/10/2026;Compra de mercadorias;120,00;Mercadorias;Custo variável;Pago;C-2026-10-018
+05/10/2026;Aluguel do ponto;700,00;Aluguel;Despesa fixa;Pago;F-2026-10-001
+10/10/2026;Energia elétrica;180,00;Energia elétrica;Despesa fixa;Pago;F-2026-10-002
+15/10/2026;Internet;110,00;Internet;Despesa fixa;Pago;F-2026-10-003
+20/10/2026;Ajudante;150,00;Ajudante;Despesa fixa;Pago;F-2026-10-004

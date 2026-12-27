@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="64" height="48" role="img" aria-label="JH Bridge">
+  <title>JH Bridge — ponte entre dados e decisão</title>
+  <g fill="none" stroke="#25483B" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 33 H62"/>
+    <path d="M11 33 Q32 3 53 33"/>
+    <path d="M11 33 V45"/>
+    <path d="M53 33 V45"/>
+  </g>
+  <circle cx="32" cy="13.5" r="3.4" fill="#C28B2C"/>
+</svg>

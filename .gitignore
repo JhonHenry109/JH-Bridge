@@ -1,0 +1,70 @@
+# ambientes e caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# builds e distribuições
+build/
+dist/
+*.spec
+*.zip
+*.7z
+*.rar
+JH-Bridge-*.zip*
+release/
+
+# dados locais, bancos e backups
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+backups/
+backup_*/
+exports/
+*.pre_restore
+JHBridge/
+
+# logs e temporários
+*.log
+logs/
+*.tmp
+*.bak
+~$*
+.Temp/
+
+# credenciais, chaves e certificados
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+secrets.*
+credentials*
+token*.json
+
+# documentos empresariais reais (não versionar)
+documentos_reais/
+dados_reais/
+notas_fiscais/
+extratos/
+
+# sistema / editores
+Thumbs.db
+Desktop.ini
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# metadados locais de ferramentas
+.freebuff/
+
+# Relatórios locais de validação e capturas com caminhos da máquina
+/REVISAO_CHATGPT/
