@@ -3,8 +3,8 @@
 Gera:
   dist/JH-Bridge-Windows-x64.exe e SHA-256 (com --onefile)
   dist/JH-Bridge/JH-Bridge.exe  (e pasta _internal)
-  dist/JH-Bridge-v0.1.0-alpha-Windows-x64.zip
-  dist/JH-Bridge-v0.1.0-alpha-Windows-x64.zip.sha256
+  dist/JH-Bridge-v0.1.1-alpha-Windows-x64.zip
+  dist/JH-Bridge-v0.1.1-alpha-Windows-x64.zip.sha256
 
 Uso: .venv/Scripts/python.exe scripts/build_exe.py [--onefile] [--output DIRETÓRIO]
 """
@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 APP_DIR = DIST / "JH-Bridge"
-ZIP_PATH = DIST / "JH-Bridge-v0.1.0-alpha-Windows-x64.zip"
+ZIP_PATH = DIST / "JH-Bridge-v0.1.1-alpha-Windows-x64.zip"
 
 
 def run(cmd: list[str]) -> None:

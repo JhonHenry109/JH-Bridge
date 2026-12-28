@@ -1,12 +1,12 @@
 # JH Bridge
 
-**Versão 0.1.0-alpha · MVP · Windows x64 · Português do Brasil**
+**Versão 0.1.1-alpha · MVP · Windows x64 · Português do Brasil**
 
-## [Baixar JH Bridge para Windows 10 e 11 (64 bits)](https://github.com/JhonHenry109/JH-Bridge/releases/download/v0.1.0-alpha/JH-Bridge-Windows-x64.exe)
+## [Baixar JH Bridge para Windows 10 e 11 (64 bits)](https://github.com/JhonHenry109/JH-Bridge/releases/download/v0.1.1-alpha/JH-Bridge-Windows-x64.exe)
 
 Abra o arquivo **JH-Bridge-Windows-x64.exe** com dois cliques. O programa inclui o Python e as bibliotecas necessárias. Você pode usá-lo offline e sem permissões de administrador. A primeira abertura pode levar alguns segundos.
 
-[ZIP portátil](https://github.com/JhonHenry109/JH-Bridge/releases/download/v0.1.0-alpha/JH-Bridge-v0.1.0-alpha-Windows-x64.zip) · [Arquivos e hashes SHA-256](https://github.com/JhonHenry109/JH-Bridge/releases/tag/v0.1.0-alpha)
+[ZIP portátil](https://github.com/JhonHenry109/JH-Bridge/releases/download/v0.1.1-alpha/JH-Bridge-v0.1.1-alpha-Windows-x64.zip) · [Arquivos e hashes SHA-256](https://github.com/JhonHenry109/JH-Bridge/releases/tag/v0.1.1-alpha)
 
 JH Bridge é um aplicativo desktop de gestão financeira, diagnóstico empresarial, planejamento e orientação para pequenos negócios: MEI, microempresas, autônomos, comerciantes, prestadores de serviço, restaurantes, barbearias, mercados de bairro e quem está começando.
 
