@@ -11,7 +11,9 @@ from pathlib import Path
 
 MAX_FILE_BYTES = 50 * 1024 * 1024  # 50 MB
 
+PHOTO_TYPES = {".jpg": "JPEG", ".jpeg": "JPEG", ".png": "PNG", ".webp": "WEBP", ".bmp": "BMP"}
 KIND_BY_EXT = {".csv": "csv", ".xlsx": "xlsx", ".xlsm": "xlsx", ".pdf": "pdf", ".json": "json", ".txt": "txt"}
+KIND_BY_EXT.update(dict.fromkeys(PHOTO_TYPES, "foto"))
 
 
 class ImportErrorSafe(Exception):
@@ -226,10 +228,10 @@ def read_pdf(path: str | Path) -> PdfData:
     full_text = "\n".join(p["text"] for p in pages)
     has_text = any(p["text"].strip() for p in pages)
     if not has_text:
-        warnings.append("PDF sem camada de texto (parece digitalizado). OCR não é suportado nesta versão.")
+        warnings.append("PDF sem camada de texto (parece digitalizado). Para ler uma imagem, use Digitalizar foto com a página em JPG ou PNG.")
     return PdfData(
         pages=pages, has_text=has_text,
-        candidate_values=_pdf_candidates(pages),
+        candidate_values=text_candidates(pages),
         references=_pdf_references(pages),
         warnings=warnings,
     )
@@ -240,7 +242,7 @@ _DATE_RE = re.compile(r"\b\d{1,2}/\d{1,2}/\d{2,4}\b")
 _REF_RE = re.compile(r"([\w\-]+\.(?:pdf|csv|xlsx|xls|txt|json))", re.IGNORECASE)
 
 
-def _pdf_candidates(pages: list[dict]) -> list[dict]:
+def text_candidates(pages: list[dict]) -> list[dict]:
     out = []
     for p in pages:
         for m in _VALUE_RE.finditer(p["text"]):

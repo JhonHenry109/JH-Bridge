@@ -1,4 +1,4 @@
-"""Documentos: importação de CSV, XLSX e PDF, quarentena e rastreabilidade."""
+"""Documentos: importação de fotos, CSV, XLSX e PDF, quarentena e rastreabilidade."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -16,6 +16,7 @@ from app.models.entities import Entry
 from app.ui.dialogs import EntryDialog, ImportDialog, PdfPreviewDialog, confirm, info, warn
 from app.ui.widgets import InfoNote, PageHeader, Pill, ScrollPage, SectionTitle, btn, hline, label
 from app.ui.workers import FunctionWorker
+from app.ui.scan_dialog import ScanDialog, ScanMark, show_transcript
 
 
 class DropZone(QFrame):
@@ -23,28 +24,46 @@ class DropZone(QFrame):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setObjectName("Block")
+        self.setObjectName("Drop")
         self.setAcceptDrops(True)
-        self.setMinimumHeight(74)
-        self.setStyleSheet(
-            "QFrame#Block { border: 1px dashed #B9C6BD; background: #FBFAF5; }"
-        )
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(18, 12, 18, 12)
-        self.text = label("Arraste arquivos CSV, XLSX ou PDF para cá — ou use os botões acima.", "Muted")
-        lay.addWidget(self.text)
+        lay.setContentsMargins(22, 20, 22, 20)
+        lay.setSpacing(18)
+        self.mark = ScanMark()
+        lay.addWidget(self.mark)
+        text = QVBoxLayout()
+        text.setSpacing(5)
+        text.addWidget(label("Digitalize uma foto", "SectionTitle"))
+        text.addWidget(label("Arraste uma imagem ou escolha um arquivo. Confira o texto antes de salvar.", "Body"))
+        text.addWidget(label("JPG, PNG, WebP ou BMP   ·   Até 50 MB   ·   Leitura local", "Muted"))
+        lay.addLayout(text, 1)
+        self.pick = btn("Digitalizar foto…", "Primary")
+        lay.addWidget(self.pick)
+
+    def _hover(self, active):
+        self.mark.busy(active)
+        self.setProperty("active", active)
+        self.style().unpolish(self)
+        self.style().polish(self)
+        self.update()
+
+    def dragLeaveEvent(self, event):
+        self._hover(False)
+        event.accept()
 
     def dragEnterEvent(self, event):
-        if event.mimeData().hasUrls():
+        if any(u.isLocalFile() for u in event.mimeData().urls()):
+            self._hover(True)
             event.acceptProposedAction()
         else:
             event.ignore()
 
     def dropEvent(self, event):
+        self._hover(False)
         paths = [u.toLocalFile() for u in event.mimeData().urls() if u.isLocalFile()]
         if paths:
+            event.acceptProposedAction()
             self.files_dropped.emit(paths)
-        event.acceptProposedAction()
 
 
 class DocumentsPage(ScrollPage):
@@ -53,6 +72,7 @@ class DocumentsPage(ScrollPage):
         self.window = window
         self.last_message = ""
         self.last_message_kind = "info"
+        self._last_business = None
         self._worker: FunctionWorker | None = None
         self._busy = False
         self._busy_label = None
@@ -64,16 +84,24 @@ class DocumentsPage(ScrollPage):
         biz = w.business
         if biz is None:
             return
+        if self._last_business != biz.id:
+            self.last_message = ""
+            self._last_business = biz.id
         v = self.v
         v.addWidget(PageHeader(
             "Documentos",
-            "De onde vêm os números.",
-            "Importe planilhas, CSV e PDFs textuais. Os arquivos originais nunca são alterados.",
+            "Arquivos do negócio",
+            "Reúna recibos, planilhas e relatórios. Os arquivos originais permanecem intactos.",
         ))
-
+        zone = DropZone()
+        zone.files_dropped.connect(self.handle_drop)
+        self.btn_photo = zone.pick
+        self.btn_photo.clicked.connect(lambda: self.import_photo())
+        zone.setEnabled(not self._busy)
+        v.addWidget(zone)
         row = QHBoxLayout()
-        row.setSpacing(8)
-        self.btn_table = btn("Importar planilha ou CSV…", "Primary")
+        row.setSpacing(10)
+        self.btn_table = btn("Importar planilha ou CSV…", "Ghost")
         self.btn_table.clicked.connect(lambda: self.import_table_file())
         self.btn_pdf = btn("Importar PDF textual…", "Ghost")
         self.btn_pdf.clicked.connect(lambda: self.import_pdf_file())
@@ -82,24 +110,25 @@ class DocumentsPage(ScrollPage):
         row.addStretch(1)
         self._busy_label = None
         if self._busy:
-            self._busy_label = label("Importando… aguarde.", "StatusWarn", wrap=False)
+            self._busy_label = label("Importando… aguarde.", "StatusWarn")
             row.addWidget(self._busy_label)
+        else:
+            row.addWidget(label("Também aceita arrastar planilhas e PDFs.", "Small", wrap=False))
+        self._set_busy(self._busy)
         v.addLayout(row)
-
-        zone = DropZone()
-        zone.files_dropped.connect(self.handle_drop)
-        v.addWidget(zone)
 
         if self.last_message:
             v.addWidget(InfoNote(self.last_message, self.last_message_kind, "Última importação"))
 
         # ---------------------------------------------------------- documentos
         docs = w.service.list_documents(biz.id)
-        v.addWidget(SectionTitle("Documentos do negócio", f"{len(docs)} arquivo(s) registrado(s)"))
+        v.addWidget(SectionTitle("Arquivos registrados", f"Histórico   /   {len(docs)}"))
         if not docs:
-            v.addWidget(label("Nenhum documento importado ainda. Comece por uma planilha de vendas ou despesas.", "Body"))
+            v.addWidget(label("Sua primeira importação aparecerá aqui.", "Body"))
         else:
             table = QTableWidget(len(docs), 6)
+            self.table = table
+            table.setShowGrid(False)
             table.setHorizontalHeaderLabels(["Arquivo", "Tipo", "Papel", "Importado em", "Estado", "Detalhes"])
             table.setEditTriggers(QAbstractItemView.NoEditTriggers)
             table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -108,25 +137,32 @@ class DocumentsPage(ScrollPage):
             table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
             table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
             table.horizontalHeader().setSectionResizeMode(5, QHeaderView.Stretch)
-            role_label = {"fonte": "Fonte de lançamentos", "evidencia": "Evidência (PDF)", "amostra": "Amostra em quarentena"}
+            role_label = {"fonte": "Fonte de lançamentos", "evidencia": "Evidência", "amostra": "Amostra em quarentena"}
             state_label = {"analisado": "Analisado", "texto_extraido": "Texto extraído", "sem_texto": "Sem texto extraível",
                            "pendente_revisao": "Pendente de revisão"}
             for r, d in enumerate(docs):
                 meta = d.get("meta", {})
-                if d["doc_kind"] == "pdf":
-                    detail = (f"{meta.get('pages', '?')} pág. · texto: {'sim' if meta.get('has_text') else 'não'} · "
-                              f"{len(meta.get('candidates', []))} candidato(s) · SHA {d['sha256'][:10]}…")
+                if d["doc_kind"] == "foto":
+                    detail = ""  # O botão Ver texto ocupa a célula inteira.
+                elif d["doc_kind"] == "pdf":
+                    detail = f"{meta.get('pages', '?')} pág. · {len(meta.get('candidates', []))} candidatos"
                 else:
-                    detail = f"{meta.get('rows', '—')} linha(s) · SHA {d['sha256'][:10]}… · {d['imported_at'][:16].replace('T', ' ')}"
+                    detail = f"{meta.get('rows', '—')} linhas"
+                imported = d["imported_at"]
+                date = format_date_br(imported[:10])
                 vals = [d["filename"], DOCUMENT_KINDS.get(d["doc_kind"], d["doc_kind"]),
-                        role_label.get(d["role"], d["role"]), d["imported_at"][:16].replace("T", " "),
+                        role_label.get(d["role"], d["role"]), f"{date}  {imported[11:16]}",
                         state_label.get(d["status"], d["status"]), detail]
                 for c, val in enumerate(vals):
                     item = QTableWidgetItem(str(val))
                     item.setToolTip(f"Documento #{d['id']} · SHA-256 {d['sha256']} · caminho original: {d.get('path', '—')}")
                     table.setItem(r, c, item)
-                table.setRowHeight(r, 32)
-            table.setMinimumHeight(min(360, 40 + 33 * len(docs)))
+                if d["doc_kind"] == "foto":
+                    view = btn("Ver texto", "Quiet")
+                    view.clicked.connect(lambda _, doc=d: show_transcript(self, doc))
+                    table.setCellWidget(r, 5, view)
+                table.setRowHeight(r, 36)
+            table.setMinimumHeight(min(360, 42 + 36 * len(docs)))
             v.addWidget(table)
 
         # ---------------------------------------------------------- quarentena
@@ -137,7 +173,7 @@ class DocumentsPage(ScrollPage):
             v.addWidget(label("Nenhum registro pendente em quarentena.", "Small"))
         else:
             v.addWidget(label(
-                "Linhas com problemas, amostras e valores candidatos de PDF ficam aqui. "
+                "Linhas com problemas, amostras e valores de fotos ou PDFs ficam aqui. "
                 "Nada entra no faturamento ou no caixa sem a sua confirmação.", "Small"))
             docs_by_id = {d["id"]: d for d in docs}
             for st in staged:
@@ -151,7 +187,8 @@ class DocumentsPage(ScrollPage):
             "CSV aceita ponto e vírgula, vírgula, tabulação; codificação UTF-8, UTF-8 com BOM e Windows-1252. Valores no formato brasileiro (1.234,56) são reconhecidos.",
             "Identificadores são lidos como texto: códigos com zeros à esquerda não viram números.",
             "Fórmulas de planilhas não são executadas. Se uma fórmula não tiver valor calculado, o arquivo é avisado e a célula fica vazia.",
-            "PDFs são lidos apenas quando têm camada de texto. PDFs digitalizados são registrados, mas não são analisados (sem OCR nesta versão).",
+            "Fotos são lidas pelo Windows neste computador. Ao registrar, o texto conferido fica no banco local e nos backups.",
+            "Para um PDF sem texto, salve a página em JPG ou PNG e use Digitalizar foto.",
             "Valores candidatos de PDF nunca são somados automaticamente ao faturamento: ficam em quarentena para revisão.",
             "O arquivo original nunca é modificado nem apagado. O JH Bridge guarda apenas o caminho, o hash e os dados importados.",
         ]
@@ -176,7 +213,7 @@ class DocumentsPage(ScrollPage):
         data = raw.get("data")
         cand = raw.get("kind")
         top = QHBoxLayout()
-        top.addWidget(label(where, "SubTitle", wrap=False))
+        top.addWidget(label(where, "SubTitle"))
         top.addWidget(Pill("Pendente", "warn"))
         top.addStretch(1)
         lay.addLayout(top)
@@ -185,6 +222,8 @@ class DocumentsPage(ScrollPage):
                 f"{format_date_br(data.get('entry_date'))} · {data.get('description') or 'sem descrição'} · "
                 f"{format_brl(data.get('amount_cents'))} · {ENTRY_TYPES.get(data.get('entry_type'), data.get('entry_type'))} · "
                 f"{data.get('category') or 'sem categoria'}", "Body"))
+        elif raw.get("source") == "foto":
+            lay.addWidget(label(f"Valor lido na foto  ·  {raw['text']}", "Body"))
         elif cand:
             kind = "Valor" if cand == "valor" else "Data"
             lay.addWidget(label(f"{kind} candidato extraído do PDF: “{raw.get('text', '')}” (página {raw.get('page', '?')}). "
@@ -228,12 +267,13 @@ class DocumentsPage(ScrollPage):
                 except ValueError:
                     amount = None
             dt = ""
+            source = "da foto" if raw.get("source") == "foto" else f"do PDF (página {raw.get('page', '?')})"
             entry = Entry(
                 id=0, business_id=bib, entry_date=dt,
-                description=f"Extraído do PDF (página {raw.get('page', '?')}): {text} — conferir",
+                description=f"Extraído {source}: {text} — conferir",
                 amount_cents=amount or 0, entry_type="outra_despesa", category="",
                 status="pago", origin="manual",
-                notes=f"Candidato de PDF, quarentena #{st['id']}",
+                notes=f"Valor {source}, documento #{st['document_id']}, quarentena #{st['id']}",
             )
         dlg = EntryDialog(w.service, bib, entry=entry, parent=self)
         if dlg.exec():
@@ -251,19 +291,26 @@ class DocumentsPage(ScrollPage):
 
     # ------------------------------------------------------------------ importação
     def handle_drop(self, paths: list[str]):
+        if self._busy:
+            return
+        if len(paths) > 1:
+            warn(self, "Um arquivo por vez", "Arraste apenas um documento para conferir a leitura.")
+            return
         for p in paths:
             kind = detect_kind(p)
             if kind in {"csv", "xlsx"}:
                 self.import_table_file(p)
+            elif kind == "foto":
+                self.import_photo(p)
             elif kind == "pdf":
                 self.import_pdf_file(p)
             else:
-                warn(self, "Formato não suportado", f"“{Path(p).name}”: use CSV, XLSX ou PDF textual.")
+                warn(self, "Formato não suportado", f"“{Path(p).name}”: use JPG, PNG, WebP, BMP, CSV, XLSX ou PDF textual.")
             break  # um arquivo por vez para não abrir várias janelas
 
     def _set_busy(self, busy: bool):
         self._busy = busy
-        for b in (getattr(self, "btn_table", None), getattr(self, "btn_pdf", None)):
+        for b in (getattr(self, "btn_table", None), getattr(self, "btn_pdf", None), getattr(self, "btn_photo", None)):
             if b is not None:
                 b.setEnabled(not busy)
 
@@ -306,6 +353,24 @@ class DocumentsPage(ScrollPage):
         self.last_message_kind = "bad"
         self.window.show_toast(self.last_message)
         self.window.on_data_changed()
+
+    def import_photo(self, path: str | None = None):
+        if self._busy or not self.window.business:
+            return
+        if not path:
+            path, _ = QFileDialog.getOpenFileName(
+                self, "Digitalizar uma foto", "", "Fotos (*.jpg *.jpeg *.png *.webp *.bmp)")
+        if not path:
+            return
+        dlg = ScanDialog(self.window.service, self.window.business.id, path, self)
+        try:
+            if dlg.exec() and dlg.saved:
+                self.last_message = dlg.saved["message"]
+                self.last_message_kind = "info" if dlg.saved["status"] == "ok" else "warn"
+                self.window.on_data_changed()
+                self.verticalScrollBar().setValue(0)
+        finally:
+            dlg.deleteLater()
 
     def import_table_file(self, path: str | None = None):
         if self._busy:

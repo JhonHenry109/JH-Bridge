@@ -1,34 +1,47 @@
 # JH Bridge
 
-**Versão 0.1.1-alpha · MVP · Windows x64 · Português do Brasil**
+**0.2.0-alpha · Windows x64 · Português do Brasil**
 
-## [Baixar JH Bridge para Windows 10 e 11 (64 bits)](https://github.com/JhonHenry109/JH-Bridge/releases/download/v0.1.1-alpha/JH-Bridge-Windows-x64.exe)
+Organize as contas de um pequeno negócio, compare meses e simule decisões. O Bridge trabalha no próprio computador, sem conta ou conexão com a internet.
 
-Abra o arquivo **JH-Bridge-Windows-x64.exe** com dois cliques. O programa inclui o Python e as bibliotecas necessárias. Você pode usá-lo offline e sem permissões de administrador. A primeira abertura pode levar alguns segundos.
+**[Baixar para Windows x64 (EXE)](https://github.com/JhonHenry109/JH-Bridge/releases/download/v0.2.0-alpha/JH-Bridge-Windows-x64.exe)** · [ZIP portátil](https://github.com/JhonHenry109/JH-Bridge/releases/download/v0.2.0-alpha/JH-Bridge-v0.2.0-alpha-Windows-x64.zip) · [Notas da versão e SHA-256](https://github.com/JhonHenry109/JH-Bridge/releases/tag/v0.2.0-alpha)
 
-[ZIP portátil](https://github.com/JhonHenry109/JH-Bridge/releases/download/v0.1.1-alpha/JH-Bridge-v0.1.1-alpha-Windows-x64.zip) · [Arquivos e hashes SHA-256](https://github.com/JhonHenry109/JH-Bridge/releases/tag/v0.1.1-alpha)
+![Painel com os indicadores do Mercado Oliveira, empresa fictícia](docs/jh-bridge.png)
 
-JH Bridge é um aplicativo desktop de gestão financeira, diagnóstico empresarial, planejamento e orientação para pequenos negócios: MEI, microempresas, autônomos, comerciantes, prestadores de serviço, restaurantes, barbearias, mercados de bairro e quem está começando.
+## Novidades da versão 0.2.0-alpha
 
-> O usuário conhece seu trabalho. O JH Bridge o ajuda a compreender e administrar o negócio construído a partir desse trabalho.
+O painel reúne os indicadores e gráficos do mês. A seleção de empresa e período fica acima da navegação. A abertura, as transições e os gráficos têm animações que você pode reduzir em **Configurações**.
 
-O programa transforma planilhas, lançamentos e PDFs em respostas simples: quanto vendeu, quanto gastou, quanto sobrou, quanto dinheiro existe em caixa, o que mudou entre períodos, quais inconsistências merecem revisão, se as metas são alcançáveis e quais estratégias podem ser testadas — sempre explicando de onde veio cada conclusão.
+## Digitalizar um documento
+
+Em **Documentos**, arraste uma foto ou clique em **Digitalizar foto**. Escolha um JPG, PNG, WebP ou BMP do computador. Para uma foto do celular, transfira a imagem para o computador primeiro.
+
+- Amplie a prévia, gire a imagem ou alterne **Realçar papel**. Compare o texto com a foto e corrija datas e valores.
+- **Copiar texto** e **Exportar PDF** funcionam antes do registro. O PDF inclui a imagem tratada e a transcrição em páginas seguintes quando há texto.
+- **Registrar documento** salva a transcrição no negócio ativo. Use **Ver texto** para consultá-la novamente. A foto original continua no lugar.
+- Para conferir valores, marque a opção de separar valores em reais. Confira cada item antes de lançá-lo. Evite somar itens, subtotais e total de um mesmo recibo.
+
+A leitura acontece no Windows, sem envio ao servidor. O reconhecimento de texto em português precisa estar instalado nas opções de idioma do Windows. Confira os [formatos e limites](docs/IMPORTACAO_E_VALIDACAO.md).
+
+![Foto de um recibo fictício e transcrição lado a lado na janela de conferência](docs/leitura-foto.png)
+
+## Gestão do negócio
+
+O programa transforma lançamentos, planilhas e documentos conferidos em respostas simples: quanto vendeu, quanto gastou, quanto sobrou, quanto dinheiro existe em caixa, o que mudou entre períodos, quais inconsistências merecem revisão, se as metas são alcançáveis e quais estratégias podem ser testadas — sempre explicando de onde veio cada conclusão.
 
 - **Local e privado:** funciona sem internet, sem conta, sem telemetria e sem IA generativa.
 - **Explicável:** cada número tem fórmula, origem e limitação registradas.
 - **Cuidadoso:** não inventa dados; diferença entre zero registrado, ausência de informação e estimativa.
 - **Empresa demonstrativa fictícia:** “Mercado Oliveira” permite testar tudo sem dados reais.
 
-![Tela Meu negócio](docs/jh-bridge.png)
-
-## O que o MVP faz
+## Áreas do aplicativo
 
 | Área | O que existe nesta versão |
 |---|---|
-| Primeiro acesso | “Vamos conhecer seu negócio.” Sete perguntas opcionais + escolha de caminho (documentos, do zero ou os dois). Sem CNPJ/CPF. Botão para carregar a empresa demonstrativa. |
+| Primeiro acesso | “Vamos conhecer seu negócio.” Nome obrigatório e seis perguntas opcionais + escolha de caminho (documentos, do zero ou os dois). Sem CNPJ/CPF. Botão para carregar a empresa demonstrativa. |
 | Meu negócio | Página inicial editorial: o que aconteceu, o que significa, o que merece atenção, o que você pode fazer e como chegamos à conclusão. |
 | Meu dinheiro | Lançamentos manuais (venda, custo variável, despesa fixa, outras despesas, imposto, contas a receber/pagar, entrada/saída de caixa, aporte, empréstimo, retirada, saldo inicial), filtros, edição, exclusão com confirmação, visão de resultado e visão de caixa. |
-| Documentos | Importação de CSV e XLSX com mapeamento assistido, reutilização de mapeamentos, prévia de integração, duplicidade por SHA-256 e por registro, quarentena, PDF textual como evidência, referências a arquivos ausentes. |
+| Documentos | Leitura local de fotos, conferência do texto e exportação em PDF. Importação de CSV e XLSX com mapeamento assistido, reutilização de mapeamentos, prévia de integração, duplicidade por SHA-256 e por registro, quarentena, PDF textual como evidência, referências a arquivos ausentes. |
 | Revisões | Central com 12 categorias de ocorrência: o que foi encontrado, onde, por que importa, causas possíveis, impacto, o que verificar e ações (confirmar, ignorar com justificativa, não aplicável, adiar, solicitar informação). |
 | Metas | “Onde você quer chegar?” — 9 tipos, valor atual automático quando confiável, progresso, prazo, alerta de metas conflitantes. Referência anterior não é tratada como progresso. |
 | Cenários | Três cenários (pessimista, estimativa central, otimista), simulador de vendas, campanha, preço e demanda, automação administrativa e projeção de caixa de 1 a 6 meses. |
@@ -43,7 +56,7 @@ O programa transforma planilhas, lançamentos e PDFs em respostas simples: quant
 - **Pasta portátil** — se preferir manter os componentes já extraídos, baixe o ZIP portátil e escolha **Extrair tudo**. Abra a pasta `JH-Bridge` e execute `JH-Bridge.exe`. Mantenha a pasta `_internal` ao lado dele.
 - **Atenção** — o download **Code → Download ZIP** contém apenas o código-fonte. Para usar o programa, escolha um dos dois arquivos acima.
 
-Os dois formatos usam a mesma pasta de dados do usuário. Os executáveis ainda não têm assinatura digital e o Windows pode apresentar um aviso de editor desconhecido. Confira a origem do download e o SHA-256 antes de executar.
+Para atualizar, feche a versão anterior, faça um backup em **Configurações** e extraia o ZIP em uma pasta nova ou abra o EXE atualizado. Os dois formatos usam a mesma pasta de dados do usuário. Os executáveis ainda não têm assinatura digital e o Windows pode apresentar um aviso de editor desconhecido. Confira a origem do download e o SHA-256 antes de executar.
 
 ### Para desenvolvimento com Python 3.12
 
@@ -62,14 +75,14 @@ Tudo fica em `%LOCALAPPDATA%\JHBridge` (Windows): banco `jhbridge.db`, backups, 
 ## Testes e verificações
 
 ```powershell
-.venv\Scripts\python.exe -m pytest tests -q          # 118 testes
+.venv\Scripts\python.exe -m pytest tests -q          # 126 testes
 .venv\Scripts\python.exe scripts\benchmark.py        # desempenho real
 .venv\Scripts\python.exe scripts\capture_screenshots.py
 .venv\Scripts\python.exe scripts\build_exe.py        # pasta portátil, ZIP e SHA-256
 .venv\Scripts\python.exe scripts\build_exe.py --onefile  # EXE único e SHA-256
 ```
 
-A suíte cobre os motores financeiros, a importação, o isolamento entre empresas e a interface. Os dois últimos comandos geram os pacotes em `dist`. Use `--output PASTA` para separar as versões.
+A suíte cobre os motores financeiros, a importação, o isolamento entre empresas e a interface. Os dois últimos comandos geram os pacotes em `dist/0.2.0-alpha`. Use `--output PASTA` para separar as versões.
 
 ## Estrutura do projeto
 
@@ -81,14 +94,14 @@ JH-Bridge/
 │   ├── models/              # entidades
 │   ├── repositories/        # acesso a dados (SQL parametrizado)
 │   ├── engines/             # finance, cashflow, scenarios, analysis, recommendations, validation
-│   ├── importers/           # detecção de formato, CSV/XLSX/PDF, mapeamento
+│   ├── importers/           # detecção de formato, CSV/XLSX/PDF e fotos, mapeamento
 │   ├── exporters/           # CSV, XLSX, HTML, PDF
 │   ├── services/            # fachada, importação, demo, validação
 │   ├── ui/                  # tema, widgets, diálogos, páginas
 │   └── resources/           # logo.svg, logo.png, icon_256.png, logo.ico
 ├── knowledge/strategies.json
 ├── demo/Mercado_Oliveira/   # arquivos fictícios de demonstração
-├── tests/                   # 118 testes pytest
+├── tests/                   # 126 testes pytest
 ├── scripts/                 # benchmark, capturas, build, logo
 ├── docs/                    # documentação
 ├── LICENSES/                # textos de licença de terceiros

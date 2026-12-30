@@ -1,8 +1,8 @@
 # Roadmap
 
-Itens planejados para depois do MVP 0.1.0-alpha. **Nada aqui está implementado nesta versão** e não há telas ou botões que simulem essas funções.
+A versão local 0.2.0-alpha inclui a nova interface e leitura de fotos no Windows. Os itens abaixo permanecem propostas para versões futuras.
 
-## Versão 0.2 — mais rotina, mesmo núcleo local
+## Próximas melhorias — mais rotina, mesmo núcleo local
 
 - Monitoramento de pastas: detectar novos arquivos em uma pasta autorizada e avisar (nunca importar sem confirmação).
 - Integrações reutilizáveis mais completas: mapeamentos por empresa/fornecedor, perfis de importação reutilizáveis entre arquivos.

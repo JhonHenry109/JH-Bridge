@@ -24,6 +24,7 @@ from app.ui.pages.onboarding import OnboardingPage
 from app.ui.pages.plan_page import PlanPage
 from app.ui.pages.reviews_page import ReviewsPage
 from app.ui.pages.scenarios_page import ScenariosPage
+from app.ui.illustration import NavRail
 from app.ui.widgets import BrandLockup, HeaderCombo, Toast, btn
 
 MONTH_NAMES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
@@ -48,12 +49,12 @@ class MainWindow(QMainWindow):
         self._syncing = False
 
         self.setWindowTitle("JH Bridge")
-        self.setMinimumSize(1080, 660)
+        self.setMinimumSize(960, 580)
         self.resize(1366, 820)
         screen = self.screen()
         if screen is not None:
             avail = screen.availableGeometry()
-            self.resize(min(1366, avail.width()), min(820, avail.height()))
+            self.resize(min(1366, avail.width()-20), min(850, avail.height()-48))
 
         central = QWidget()
         self.setCentralWidget(central)
@@ -63,6 +64,7 @@ class MainWindow(QMainWindow):
 
         self._build_header()
         root.addWidget(self.header)
+        root.addWidget(self.rail)
 
         self.stack = QStackedWidget()
         root.addWidget(self.stack, 1)
@@ -95,7 +97,7 @@ class MainWindow(QMainWindow):
     def _build_header(self):
         self.header = QFrame()
         self.header.setObjectName("Header")
-        self.header.setFixedHeight(76)
+        self.header.setFixedHeight(60)
         lay = QHBoxLayout(self.header)
         lay.setContentsMargins(24, 0, 18, 0)
         lay.setSpacing(12)
@@ -110,10 +112,17 @@ class MainWindow(QMainWindow):
         bh.addWidget(self.brand)
         lay.addWidget(brand_holder)
 
-        self.nav_holder = QWidget()
+        lay.addStretch(1)
+        self.rail = QFrame()
+        self.rail.setObjectName("Rail")
+        self.rail.setFixedHeight(45)
+        line = QHBoxLayout(self.rail)
+        line.setContentsMargins(24, 0, 24, 1)
+        self.nav_holder = NavRail()
+        line.addWidget(self.nav_holder)
         nav = QHBoxLayout(self.nav_holder)
-        nav.setContentsMargins(4, 0, 0, 0)
-        nav.setSpacing(0)
+        nav.setContentsMargins(0, 0, 0, 0)
+        nav.setSpacing(10)
         self.nav_group = QButtonGroup(self)
         self.nav_group.setExclusive(True)
         for name in PAGE_NAMES:
@@ -126,9 +135,10 @@ class MainWindow(QMainWindow):
             b.clicked.connect(lambda _=False, n=name: self.navigate(n))
             self.nav_group.addButton(b)
             self._nav_buttons[name] = b
+            b.setFixedHeight(40)
             nav.addWidget(b)
         self.nav_holder.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-        lay.addWidget(self.nav_holder, 1)
+        nav.addStretch(1)
 
         # seletores à direita
         self.business_combo = HeaderCombo("Empresa", "Trocar ou cadastrar empresa")
@@ -159,9 +169,10 @@ class MainWindow(QMainWindow):
         self.footer.setFixedHeight(28)
         lay = QHBoxLayout(self.footer)
         lay.setContentsMargins(28, 0, 24, 0)
-        left = QLabel(f"Dados salvos somente neste computador · {paths.data_dir()}")
+        left = QLabel("Dados salvos neste computador")
+        left.setToolTip(str(paths.data_dir()))
         left.setObjectName("Small")
-        right = QLabel(f"JH Bridge {__version__} · Seu trabalho, mais claro.")
+        right = QLabel(f"JH Bridge   /   {__version__}")
         right.setObjectName("Small")
         lay.addWidget(left)
         lay.addStretch(1)
@@ -185,6 +196,8 @@ class MainWindow(QMainWindow):
             b.setChecked(False)
             b.setEnabled(False)
         self.nav_holder.setEnabled(False)
+        self.rail.hide()
+        self.nav_holder.select(None)
         self.period_combo.setEnabled(False)
         self.period_combo.clear()
         self.stack.setCurrentWidget(self.onboarding)
@@ -219,6 +232,7 @@ class MainWindow(QMainWindow):
         for btn_ in self._nav_buttons.values():
             btn_.setEnabled(True)
         self.nav_holder.setEnabled(True)
+        self.rail.show()
         self.period_combo.setEnabled(True)
         self._refresh_nav_badges()
         self.navigate(navigate_to)
@@ -284,11 +298,12 @@ class MainWindow(QMainWindow):
         btn_ = self._nav_buttons.get(name)
         if btn_ is not None:
             btn_.setChecked(True)
+            self.nav_holder.select(btn_)
         self.stack.setCurrentWidget(page)
         self._safe_refresh(page)
         if subtab is not None and hasattr(page, "select_subtab"):
             page.select_subtab(subtab)
-        theme.fade_in(page, 140)
+        theme.fade_in(page.viewport(), 180)
 
     def _safe_refresh(self, page: QWidget):
         try:
@@ -321,16 +336,11 @@ class MainWindow(QMainWindow):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        # Preservar os sete rótulos da navegação na largura mínima.
-        compact = self.width() < 1320
-        if compact != getattr(self, "_compact", None):
-            self._compact = compact
-            layout = self.header.layout()
-            margins = (8, 0, 8, 0) if compact else (24, 0, 18, 0)
-            layout.setContentsMargins(*margins)
-            layout.setSpacing(6 if compact else 12)
-            self.header.setStyleSheet(theme.COMPACT_HEADER if compact else "")
-            self.business_combo.setMaximumWidth(162 if compact else 222)
+        if hasattr(self, "rail"):
+            margin = max(24, (self.width() - 1220) // 2)
+            self.header.layout().setContentsMargins(margin, 0, margin, 0)
+            self.rail.layout().setContentsMargins(margin-9, 0, margin-9, 1)
+            self.footer.layout().setContentsMargins(margin, 0, margin, 0)
         if hasattr(self, "toast"):
             self._place_toast()
 

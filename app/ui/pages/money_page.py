@@ -4,7 +4,7 @@ from __future__ import annotations
 from PySide6.QtCore import QAbstractTableModel, Qt
 from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import (
-    QAbstractItemView, QComboBox, QHBoxLayout, QHeaderView, QLineEdit, QTableView, QVBoxLayout, QWidget,
+    QAbstractItemView, QComboBox, QGridLayout, QHBoxLayout, QHeaderView, QLineEdit, QTableView, QVBoxLayout, QWidget,
 )
 
 from app.core.constants import (
@@ -121,7 +121,7 @@ class MoneyPage(ScrollPage):
         row.setSpacing(8)
         add = btn("＋ Novo lançamento", "Primary", "Registrar venda, despesa, retirada, empréstimo (Ctrl+N)")
         add.clicked.connect(lambda: self.window.open_new_entry())
-        imp = btn("Importar planilha", "Ghost")
+        imp = btn("Importar documentos", "Ghost")
         imp.clicked.connect(lambda: self.window.navigate("Documentos"))
         help_b = btn("O que é cada tipo?", "Quiet")
         help_b.clicked.connect(self.window.open_help)
@@ -133,7 +133,7 @@ class MoneyPage(ScrollPage):
         v.addWidget(hline(soft=True))
 
         # filtros
-        filters = QHBoxLayout()
+        filters = QGridLayout()
         filters.setSpacing(10)
         self.period_combo = QComboBox()
         self.period_combo.addItem("Mês selecionado", "mes")
@@ -141,8 +141,8 @@ class MoneyPage(ScrollPage):
         self.period_combo.addItem("Todo o histórico", "todos")
         self.view_combo = QComboBox()
         self.view_combo.addItem("Todos os lançamentos", "todos")
-        self.view_combo.addItem("Visão de resultado (vendas, custos e despesas)", "resultado")
-        self.view_combo.addItem("Visão de caixa (movimentos efetivados)", "caixa")
+        self.view_combo.addItem("Resultado · vendas, custos e despesas", "resultado")
+        self.view_combo.addItem("Caixa · movimentos efetivados", "caixa")
         self.type_combo = QComboBox()
         self.type_combo.addItem("Todos os tipos", None)
         for k, t in ENTRY_TYPES.items():
@@ -163,15 +163,15 @@ class MoneyPage(ScrollPage):
         self.search_edit = QLineEdit()
         self.search_edit.setPlaceholderText("Buscar na descrição…")
         self.search_edit.setMinimumWidth(170)
-        self.search_edit.setMaximumWidth(200)
-        for lbl_text, wdg in [("PERÍODO", self.period_combo), ("VISÃO", self.view_combo), ("TIPO", self.type_combo),
-                              ("SITUAÇÃO", self.status_combo), ("ORIGEM", self.origin_combo), ("BUSCAR", self.search_edit)]:
+        self.search_edit.setClearButtonEnabled(True)
+        for i, (lbl_text, wdg) in enumerate([("PERÍODO", self.period_combo), ("VISÃO", self.view_combo), ("TIPO", self.type_combo),
+                              ("SITUAÇÃO", self.status_combo), ("ORIGEM", self.origin_combo), ("BUSCAR", self.search_edit)]):
             col = QVBoxLayout()
             col.setSpacing(2)
             col.addWidget(label(lbl_text, "SubTitle", wrap=False))
             col.addWidget(wdg)
-            filters.addLayout(col)
-        filters.addStretch(1)
+            filters.addLayout(col, i // 3, i % 3)
+            filters.setColumnStretch(i % 3, 1)
         v.addLayout(filters)
 
         self.summary_label = label("", "Muted")

@@ -666,7 +666,7 @@ class PdfPreviewDialog(QDialog):
                 f"Arquivo idêntico ao documento #{dup[-1]['id']} ({dup[-1]['filename']}). Nada será duplicado.", "warn", "PDF já registrado"))
         if not pdf["has_text"]:
             lay.addWidget(InfoNote(
-                "Este PDF não tem camada de texto (parece digitalizado). OCR não é suportado nesta versão: "
+                "Este PDF não tem camada de texto. Para ler a imagem, use Digitalizar foto com uma cópia em JPG ou PNG. Aqui, "
                 "o arquivo será registrado, mas não será analisado.", "warn", "Sem texto extraível"))
         if pdf.get("references"):
             refs = ", ".join(f"{r['reference']} (pág. {r['page']})" for r in pdf["references"])

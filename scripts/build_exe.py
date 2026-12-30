@@ -1,10 +1,10 @@
 """Empacota o JH Bridge para Windows com PyInstaller (pasta portátil ou EXE único).
 
 Gera:
-  dist/JH-Bridge-Windows-x64.exe e SHA-256 (com --onefile)
-  dist/JH-Bridge/JH-Bridge.exe  (e pasta _internal)
-  dist/JH-Bridge-v0.1.1-alpha-Windows-x64.zip
-  dist/JH-Bridge-v0.1.1-alpha-Windows-x64.zip.sha256
+  dist/0.2.0-alpha/JH-Bridge-Windows-x64.exe e SHA-256 (com --onefile)
+  dist/0.2.0-alpha/JH-Bridge/JH-Bridge.exe  (e pasta _internal)
+  dist/0.2.0-alpha/JH-Bridge-v0.2.0-alpha-Windows-x64.zip
+  dist/0.2.0-alpha/JH-Bridge-v0.2.0-alpha-Windows-x64.zip.sha256
 
 Uso: .venv/Scripts/python.exe scripts/build_exe.py [--onefile] [--output DIRETÓRIO]
 """
@@ -18,13 +18,17 @@ from importlib.metadata import distribution
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DIST = ROOT / "dist"
+sys.path.insert(0, str(ROOT))
+from app import __version__
+
+DIST = ROOT / "dist" / __version__
 APP_DIR = DIST / "JH-Bridge"
-ZIP_PATH = DIST / "JH-Bridge-v0.1.1-alpha-Windows-x64.zip"
+ZIP_PATH = DIST / f"JH-Bridge-v{__version__}-Windows-x64.zip"
 
 
 def run(cmd: list[str]) -> None:
@@ -51,10 +55,13 @@ def checksum(path: Path) -> str:
 
 def extra_licenses() -> list[tuple[Path, str]]:
     files = [(Path(sys.base_prefix) / "LICENSE.txt", "Python")]
-    for package in ("openpyxl", "et-xmlfile"):
+    for package in ("openpyxl", "et-xmlfile", "typing_extensions", "winrt-runtime",
+                    "winrt-Windows.Foundation", "winrt-Windows.Foundation.Collections",
+                    "winrt-Windows.Media.Ocr", "winrt-Windows.Graphics.Imaging",
+                    "winrt-Windows.Storage.Streams", "winrt-Windows.Globalization"):
         dist = distribution(package)
         for entry in dist.files or ():
-            if entry.name.startswith("LICENCE."):
+            if entry.name.startswith(("LICENCE.", "LICENSE")):
                 files.append((Path(dist.locate_file(entry)), package))
     return files
 
@@ -76,9 +83,9 @@ def main():
         "--onefile" if opts.onefile else "--onedir", "--windowed",
         "--distpath", str(output), "--name", name,
         "--icon", str(ROOT / "app" / "resources" / "logo.ico"),
-        "--add-data", f"app/resources{sep}app/resources",
-        "--add-data", f"knowledge{sep}knowledge",
-        "--add-data", f"demo{sep}demo",
+        "--add-data", f"{ROOT / 'app/resources'}{sep}app/resources",
+        "--add-data", f"{ROOT / 'knowledge'}{sep}knowledge",
+        "--add-data", f"{ROOT / 'demo'}{sep}demo",
         "--exclude-module", "tkinter",
         "--exclude-module", "pandas",
         "--exclude-module", "numpy",
@@ -102,10 +109,15 @@ def main():
     if opts.onefile:
         for item in ("LICENSE.md", "THIRD_PARTY_NOTICES.md", "LICENSES"):
             target = "LICENSES" if item == "LICENSES" else "."
-            args.extend(["--add-data", f"{item}{sep}{target}"])
+            args.extend(["--add-data", f"{ROOT / item}{sep}{target}"])
         for src, package in licenses:
             args.extend(["--add-data", f"{src}{sep}LICENSES/{package}"])
-    run([*args, str(ROOT / "run.py")])
+    # Evita reutilizar código de uma compilação anterior, inclusive quando os
+    # dois formatos são gerados enquanto há alterações no projeto.
+    work = ROOT / "build"
+    work.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="pacote-", dir=work) as staging:
+        run([*args, "--specpath", staging, "--workpath", staging, str(ROOT / "run.py")])
 
     if opts.onefile:
         exe = output / f"{name}.exe"
@@ -120,7 +132,7 @@ def main():
     # documentação básica e licenças dentro da distribuição
     shutil.copy2(ROOT / "README.md", app_dir / "README.md")
     (app_dir / "docs").mkdir(exist_ok=True)
-    for doc in (ROOT / "docs").glob("*.md"):
+    for doc in [*(ROOT / "docs").glob("*.md"), ROOT / "docs/jh-bridge.png", ROOT / "docs/leitura-foto.png"]:
         shutil.copy2(doc, app_dir / "docs" / doc.name)
     lic_dest = app_dir / "LICENSES"
     shutil.copytree(ROOT / "LICENSES", lic_dest, dirs_exist_ok=True)

@@ -1,6 +1,6 @@
 # Limitações conhecidas
 
-Esta é a lista objetiva do que o JH Bridge 0.1.0-alpha **não** faz, faz de forma limitada ou ainda não teve validação. Itens marcados como “não verificado” não foram confirmados em condições reais.
+Esta é a lista objetiva do que o JH Bridge 0.2.0-alpha **não** faz, faz de forma limitada ou ainda não teve validação. Itens marcados como “não verificado” não foram confirmados em condições reais.
 
 ## Dados e contabilidade
 
@@ -12,8 +12,8 @@ Esta é a lista objetiva do que o JH Bridge 0.1.0-alpha **não** faz, faz de for
 
 ## Importação
 
-- Formatos aceitos: CSV, XLSX (e `.xlsm` lido como planilha) e PDF **textual**. Não há suporte a `.xls` antigo, ODS, JSON/TXT estruturado, OFX, XML de nota fiscal ou imagens.
-- **Sem OCR:** PDF digitalizado (imagem) é registrado como “sem texto extraível” e não é analisado.
+- Formatos aceitos: CSV, XLSX (e `.xlsm` lido como planilha) e PDF **textual**. Não há suporte a `.xls` antigo, ODS, JSON/TXT estruturado, OFX, XML de nota fiscal ou HEIC. Fotos avulsas podem ser JPG, PNG, WebP ou BMP.
+- A leitura de fotos depende do OCR instalado no Windows. PDFs sem texto exigem exportar a página como imagem. Fotos inclinadas, escrita à mão e tabelas podem perder informações. Confira a transcrição.
 - Extração de valores/datas de PDF é conservadora e sempre passa por quarentena; pode deixar de reconhecer formatos incomuns.
 - CSV com cabeçalhos muito fora do padrão podem exigir mapeamento manual; a sugestão é heurística (nome + conteúdo), não garantia.
 - Datas ambíguas são assumidas como `dia/mês` por padrão (com revisão); pode ser preciso escolher o formato no diálogo e reimportar.
@@ -42,7 +42,7 @@ Esta é a lista objetiva do que o JH Bridge 0.1.0-alpha **não** faz, faz de for
 - Acessibilidade: há navegação por teclado, foco visível e contraste; **não** foi testado com leitor de tela (NVDA etc.) nem em escala de fonte do Windows acima de 100%.
 - Não há tema escuro (a paleta é clara, editorial).
 - Não há tradução para outros idiomas.
-- O layout foi conferido em 1366×768 e 1920×1080; em telas muito menores que o mínimo (1080×660) a janela não encolhe mais.
+- A janela principal tem mínimo de 960×580. Conteúdo extenso pode exigir rolagem.
 - A rolagem das páginas é vertical; páginas longas (Documentos, Revisões) exigem rolar.
 - Em modo `QT_QPA_PLATFORM=offscreen` sem `QT_QPA_FONTDIR`, as fontes não aparecem nas capturas — usar o plugin nativo para capturas reais.
 

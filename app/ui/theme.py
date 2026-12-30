@@ -15,16 +15,17 @@ from PySide6.QtWidgets import QGraphicsOpacityEffect, QWidget
 # ------------------------------------------------------------------ paleta
 IVORY = "#F7F6F0"
 PAPER = "#FBFAF5"
+DEEP = "#143A2E"
 FOREST = "#25483B"
 FOREST_DARK = "#1B372D"
 GREEN2 = "#52735C"
 SAGE = "#E8EEE7"
 SAGE_DEEP = "#D6E1D8"
 INK = "#252B28"
-NEUTRAL = "#73796F"
+NEUTRAL = "#606E65"
 BORDER = "#DAD6C6"
 BORDER_SOFT = "#E7E3D5"
-AMBER = "#A66A12"
+AMBER = "#895409"
 AMBER_BG = "#F5EAD6"
 RED = "#9B3B2E"
 RED_BG = "#F4E2DE"
@@ -32,11 +33,6 @@ WHITE = "#FFFFFF"
 GOLD_DOT = "#C28B2C"
 
 DURATION_MS = 170
-
-COMPACT_HEADER = """
-QPushButton#NavBtn { margin-right: 2px; padding-left: 1px; padding-right: 1px; }
-QPushButton#HeaderLink { padding-left: 1px; padding-right: 1px; }
-"""
 
 
 class Motion:
@@ -100,16 +96,16 @@ QWidget#PageRoot {{ background: {IVORY}; }}
 QScrollArea {{ border: none; background: transparent; }}
 QLabel {{ color: {INK}; background: transparent; }}
 QLabel#Eyebrow {{ color: {NEUTRAL}; font-size: 10px; font-weight: 600; letter-spacing: 2px; }}
-QLabel#PageTitle {{ font-family: "{serif}"; font-size: 27px; color: {INK}; }}
-QLabel#PageLead {{ font-family: "{serif}"; font-size: 14px; color: {GREEN2}; font-style: italic; }}
-QLabel#SectionTitle {{ font-family: "{serif}"; font-size: 15px; color: {FOREST}; font-weight: 600; }}
+QLabel#PageTitle {{ font-family: "{serif}"; font-size: 31px; color: {FOREST_DARK}; }}
+QLabel#PageLead {{ font-size: 14px; color: {NEUTRAL}; }}
+QLabel#SectionTitle {{ font-family: "{serif}"; font-size: 18px; color: {FOREST}; font-weight: 600; }}
 QLabel#SubTitle {{ color: {NEUTRAL}; font-size: 10px; font-weight: 600; letter-spacing: 1.5px; }}
-QLabel#SerifNumber {{ font-family: "{serif}"; font-size: 21px; color: {FOREST}; }}
-QLabel#SerifNumberNeg {{ font-family: "{serif}"; font-size: 21px; color: {RED}; }}
+QLabel#SerifNumber {{ font-family: "{serif}"; font-size: 23px; color: {FOREST}; }}
+QLabel#SerifNumberNeg {{ font-family: "{serif}"; font-size: 23px; color: {RED}; }}
 QLabel#BigStatement {{ font-family: "{serif}"; font-size: 19px; color: {INK}; }}
 QLabel#Body {{ font-size: 13px; color: {INK}; line-height: 1.5; }}
 QLabel#Muted {{ font-size: 12px; color: {NEUTRAL}; }}
-QLabel#Small {{ font-size: 11px; color: {NEUTRAL}; }}
+QLabel#Small {{ font-size: 12px; color: {NEUTRAL}; }}
 QLabel#BrandWord {{ font-family: "{serif}"; font-size: 22px; font-weight: 700; color: {FOREST}; }}
 QLabel#BrandDot {{ font-family: "{serif}"; font-size: 22px; font-weight: 700; color: {GOLD_DOT}; }}
 QLabel#StatusGood {{ color: {FOREST}; font-size: 12px; font-weight: 600; }}
@@ -117,27 +113,50 @@ QLabel#StatusWarn {{ color: {AMBER}; font-size: 12px; font-weight: 600; }}
 QLabel#StatusBad {{ color: {RED}; font-size: 12px; font-weight: 600; }}
 QLabel#Toast {{
     background: {FOREST}; color: {IVORY}; padding: 10px 16px; font-size: 12px;
-    border-radius: 2px;
+    border-radius: 4px;
 }}
 QFrame#Rule {{ background: {BORDER}; max-height: 1px; min-height: 1px; border: none; }}
 QFrame#RuleSoft {{ background: {BORDER_SOFT}; max-height: 1px; min-height: 1px; border: none; }}
-QFrame#Block {{ background: {PAPER}; border: 1px solid {BORDER_SOFT}; border-radius: 2px; }}
+QFrame#Block {{ background: {PAPER}; border: 1px solid {BORDER_SOFT}; border-radius: 4px; }}
 QFrame#Inset {{ background: {SAGE}; border: none; border-left: 3px solid {FOREST}; }}
 QFrame#InsetAmber {{ background: {AMBER_BG}; border: none; border-left: 3px solid {AMBER}; }}
 QFrame#InsetRed {{ background: {RED_BG}; border: none; border-left: 3px solid {RED}; }}
-QFrame#Header {{ background: {IVORY}; border-bottom: 1px solid {BORDER}; }}
+QFrame#Header, QFrame#Hero {{ background: {DEEP}; border: none; }}
+QFrame#Rail {{ background: {PAPER}; border-bottom: 1px solid {BORDER}; }}
+QFrame#Hero {{ border-radius: 6px; }}
+QFrame#Metrics {{ background: {PAPER}; border: 1px solid {BORDER}; border-radius: 6px; }}
+QLabel#HeroTitle {{ font-family: "{serif}"; font-size: 29px; color: {IVORY}; }}
+QLabel#HeroLead {{ font-size: 14px; color: #D8E7DB; }}
+QLabel#HeroCaption {{ font-size: 11px; font-weight: 600; letter-spacing: 1.7px; color: #F1C073; }}
+QFrame#Header QLabel#BrandWord {{ color: {IVORY}; font-size: 23px; }}
+QFrame#Header QLabel#BrandDot {{ color: #F1C073; }}
+QFrame#Header QPushButton#HeaderLink {{ color: #E2EDE5; font-size: 13px; padding: 7px 10px; }}
+QFrame#Header QPushButton#HeaderLink:hover {{ background: #2C5748; }}
+QFrame#Header QPushButton#HeaderLink:focus {{ border: 1px dotted #F1C073; }}
+QPushButton#Gold {{ background: #F2C47F; color: {DEEP}; padding: 9px 17px; border: 1px solid #F2C47F; font-weight: 600; border-radius: 4px; }}
+QPushButton#Gold:hover {{ background: #FFDB9F; }}
+QPushButton#Gold:focus {{ border: 1px solid {WHITE}; }}
+QPushButton#Gold:disabled {{ background: {BORDER}; color: {NEUTRAL}; }}
+QLabel#FormLabel {{ font-size: 12px; font-weight: 600; color: {FOREST}; }}
+QPlainTextEdit#Transcript {{ font-size: 15px; padding: 12px; }}
+QFrame#ScanBed {{ background: #DDE6DE; border: 1px solid #C7D4CA; }}
+QFrame#Drop {{ background: #EFF3EA; border: 1px dashed #87A393; border-radius: 6px; }}
+QFrame#Drop[active="true"] {{ background: #D6E8D9; border: 2px solid {GREEN2}; }}
+QFrame#Drop QLabel#SectionTitle {{ font-size: 20px; }}
+QFrame#Metrics QLabel#SerifNumber, QFrame#Metrics QLabel#SerifNumberNeg {{ font-size: 24px; }}
+QFrame#Metrics QLabel#SubTitle {{ color: {GREEN2}; letter-spacing: 1px; }}
 QFrame#Footer {{ background: {IVORY}; border-top: 1px solid {BORDER_SOFT}; }}
-QPushButton {{ font-size: 12px; }}
+QPushButton {{ font-size: 13px; }}
 QPushButton#Primary {{
     background: {FOREST}; color: {IVORY}; border: 1px solid {FOREST}; padding: 8px 18px;
-    font-weight: 600; border-radius: 2px;
+    font-weight: 600; border-radius: 4px;
 }}
 QPushButton#Primary:hover {{ background: {FOREST_DARK}; border-color: {FOREST_DARK}; }}
 QPushButton#Primary:focus {{ border: 2px solid {GOLD_DOT}; }}
 QPushButton#Primary:disabled {{ background: #9FB0A6; border-color: #9FB0A6; }}
 QPushButton#Ghost {{
     background: transparent; color: {FOREST}; border: 1px solid #B9C6BD; padding: 7px 14px;
-    border-radius: 2px;
+    border-radius: 4px;
 }}
 QPushButton#Ghost:hover {{ background: {SAGE}; }}
 QPushButton#Ghost:focus {{ border: 2px solid {FOREST}; }}
@@ -148,17 +167,18 @@ QPushButton#Quiet {{
 QPushButton#Quiet:hover {{ color: {FOREST_DARK}; }}
 QPushButton#Quiet:focus {{ border: 1px dotted {FOREST}; }}
 QPushButton#Danger {{
-    background: transparent; color: {RED}; border: 1px solid #D8B4AC; padding: 6px 12px; border-radius: 2px;
+    background: transparent; color: {RED}; border: 1px solid #D8B4AC; padding: 6px 12px; border-radius: 4px;
 }}
 QPushButton#Danger:hover {{ background: {RED_BG}; }}
 QPushButton#Danger:focus {{ border: 2px solid {RED}; }}
 QPushButton#NavBtn {{
-    background: transparent; border: none; border-bottom: 2px solid transparent;
-    padding: 6px 2px 10px 2px; margin-right: 13px; color: {NEUTRAL}; font-size: 13px;
+    background: transparent; border: none; padding: 9px 9px; font-size: 14px;
+    color: {NEUTRAL}; font-weight: 600;
 }}
-QPushButton#NavBtn:hover {{ color: {FOREST}; }}
-QPushButton#NavBtn:checked {{ color: {FOREST}; border-bottom: 2px solid {FOREST}; font-weight: 600; }}
-QPushButton#NavBtn:focus {{ border-bottom: 2px dashed {GOLD_DOT}; }}
+QPushButton#NavBtn:hover {{ color: {FOREST}; background: {SAGE}; }}
+QPushButton#NavBtn:checked {{ color: {DEEP}; font-weight: 600; }}
+QPushButton#NavBtn:disabled {{ color: #899789; }}
+QPushButton#NavBtn:focus {{ border: 1px dotted {GREEN2}; padding: 8px; }}
 QPushButton#SubTab {{
     background: transparent; border: none; padding: 7px 2px; margin-right: 18px;
     color: {NEUTRAL}; font-size: 12px; border-bottom: 1px solid transparent;
@@ -172,7 +192,7 @@ QPushButton#HeaderLink {{
 QPushButton#HeaderLink:hover {{ color: {FOREST}; }}
 QPushButton#HeaderLink:focus {{ border: 1px dotted {FOREST}; }}
 QComboBox, QLineEdit, QDateEdit, QSpinBox, QDoubleSpinBox, QPlainTextEdit, QTextEdit {{
-    background: {WHITE}; border: 1px solid #CFCBB9; border-radius: 2px; padding: 6px 8px;
+    background: {WHITE}; border: 1px solid #CFCBB9; border-radius: 4px; padding: 6px 8px;
     color: {INK}; selection-background-color: {FOREST}; selection-color: {IVORY};
 }}
 QComboBox:focus, QLineEdit:focus, QDateEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus,
@@ -187,7 +207,7 @@ QComboBox QAbstractItemView {{
 }}
 QComboBox#HeaderCombo {{
     background: {PAPER}; border: 1px solid #B9C6BD; border-radius: 4px;
-    color: {INK}; font-family: "{serif}"; font-size: 13px; padding: 0 22px 0 28px;
+    color: {INK}; font-family: "{serif}"; font-size: 14px; padding: 0 22px 0 28px;
 }}
 QComboBox#HeaderCombo::drop-down {{ width: 0; border: none; }}
 QComboBox#HeaderCombo:hover {{ background: {SAGE}; border-color: {GREEN2}; }}
@@ -197,7 +217,7 @@ QComboBox#HeaderCombo:on, QComboBox#HeaderCombo:pressed {{
 }}
 QComboBox#HeaderCombo:disabled {{ color: {NEUTRAL}; background: {IVORY}; border-color: {BORDER}; }}
 QCheckBox {{ font-size: 12px; spacing: 8px; }}
-QCheckBox::indicator {{ width: 15px; height: 15px; border: 1px solid {FOREST}; border-radius: 2px; background: {WHITE}; }}
+QCheckBox::indicator {{ width: 15px; height: 15px; border: 1px solid {FOREST}; border-radius: 4px; background: {WHITE}; }}
 QCheckBox::indicator:checked {{ background: {FOREST}; }}
 QCheckBox::indicator:focus {{ border: 2px solid {GOLD_DOT}; }}
 QTableView {{
@@ -205,10 +225,10 @@ QTableView {{
     border: 1px solid {BORDER_SOFT}; selection-background-color: {SAGE}; selection-color: {INK};
     font-size: 12px; outline: none;
 }}
-QTableView::item {{ padding: 7px 8px; border-bottom: 1px solid #EFECDF; color: {INK}; }}
+QTableView::item {{ padding: 4px 8px; border-bottom: 1px solid #EFECDF; color: {INK}; }}
 QHeaderView::section {{
     background: {IVORY}; color: {NEUTRAL}; border: none; border-bottom: 1px solid {BORDER};
-    padding: 8px 8px; font-size: 10px; font-weight: 600; letter-spacing: 1px;
+    padding: 8px 8px; font-size: 11px; font-weight: 600; letter-spacing: .6px;
 }}
 QTableCornerButton::section {{ background: {IVORY}; border: none; }}
 QScrollBar:vertical {{ background: transparent; width: 9px; margin: 2px; }}
@@ -235,6 +255,10 @@ def fade_in(widget: QWidget, duration: int = DURATION_MS, on_done=None) -> None:
         if on_done:
             on_done()
         return
+    previous = getattr(widget, "_fade_anim", None)
+    if previous is not None:
+        previous.stop()
+        previous.deleteLater()
     effect = QGraphicsOpacityEffect(widget)
     effect.setOpacity(0.0)
     widget.setGraphicsEffect(effect)
@@ -246,7 +270,8 @@ def fade_in(widget: QWidget, duration: int = DURATION_MS, on_done=None) -> None:
 
     def _finish():
         try:
-            widget.setGraphicsEffect(None)
+            if widget.graphicsEffect() == effect:
+                widget.setGraphicsEffect(None)
         except RuntimeError:
             pass
         if on_done:

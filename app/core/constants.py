@@ -96,7 +96,8 @@ RECOGNIZED_REVENUE_STATUSES = {"recebido", "a_receber", "realizado"}
 RECOGNIZED_EXPENSE_STATUSES = {"pago", "a_pagar", "realizado"}
 IGNORED_STATUS = {"cancelado", "previsto"}
 
-DOCUMENT_KINDS = {"csv": "CSV", "xlsx": "Planilha Excel", "pdf": "PDF textual", "json": "JSON", "txt": "Texto"}
+DOCUMENT_KINDS = {"csv": "CSV", "xlsx": "Planilha Excel", "pdf": "PDF textual",
+                  "foto": "Foto", "json": "JSON", "txt": "Texto"}
 
 REVIEW_CATEGORIES: dict[str, str] = {
     "arquivo_duplicado": "Arquivo duplicado",

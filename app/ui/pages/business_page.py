@@ -8,6 +8,7 @@ from app.core.constants import ORIENTATION_STATES
 from app.core.money import format_brl, format_date_br, format_percent
 from app.engines.recommendations import get_strategy, strategy_blockers
 from app.ui import theme
+from app.ui.illustration import BridgeLandscape
 from app.ui.dialogs import StrategyDetailDialog
 from app.ui.widgets import (
     AnimatedBar, DistributionBar, Expandable, InfoNote, MetricBlock, MonthlyChart, PageHeader,
@@ -60,57 +61,92 @@ class BusinessPage(ScrollPage):
         cash = a["cash"]
         v = self.v
 
-        eyebrow = "Meu negócio"
+        hero = QFrame()
+        hero.setObjectName("Hero")
+        layout = QHBoxLayout(hero)
+        layout.setContentsMargins(28, 0, 0, 0)
+        layout.setSpacing(0)
+        story = QVBoxLayout()
+        story.setContentsMargins(0, 22, 0, 22)
+        story.setSpacing(9)
+        tag = f"RESUMO   /   {w.period_label().upper()}"
         if biz.is_demo:
-            eyebrow += " · empresa demonstrativa fictícia (Mercado Oliveira)"
+            tag += "    ·    DEMONSTRAÇÃO"
+        story.addWidget(label(tag, "HeroCaption"))
         title, lead = self._statement(biz, a)
-        v.addWidget(PageHeader(eyebrow, title, lead))
+        story.addWidget(label(title, "HeroTitle"))
+        story.addWidget(label(lead, "HeroLead"))
+        layout.addLayout(story, 7)
+        layout.addWidget(BridgeLandscape(), 4)
+        v.addWidget(hero)
 
-        # linha de estado: confiabilidade + período + pendências
         state_row = QHBoxLayout()
-        state_row.setSpacing(8)
+        state_row.setSpacing(10)
         kind, conf_text = _conf_pill(a["confidence"])
         conf_pill = Pill(conf_text, kind)
         conf_pill.setToolTip("\n".join(a["confidence"]["reasons"]))
         state_row.addWidget(conf_pill)
-        state_row.addWidget(label(f"Período analisado: {a['period_label']}", "Small", wrap=False))
         if a["period_partial"]:
             state_row.addWidget(Pill("Mês em andamento", "info"))
-        open_reviews = sum(1 for r in a["review_items"] if r["status"] in {"aberto", "adiado", "info_solicitada"})
-        if open_reviews:
-            state_row.addWidget(Pill(f"{open_reviews} ponto(s) na central de revisões", "info"))
         if biz.is_demo:
-            state_row.addWidget(Pill("Dados fictícios de demonstração", "warn"))
+            state_row.addWidget(label("Empresa fictícia", "Muted", wrap=False))
         state_row.addStretch(1)
+        import_btn = btn("Importar documentos", "Ghost")
+        import_btn.clicked.connect(lambda: w.navigate("Documentos"))
+        entry_btn = btn("＋ Novo lançamento", "Primary")
+        entry_btn.clicked.connect(lambda: w.open_new_entry())
+        state_row.addWidget(import_btn)
+        state_row.addWidget(entry_btn)
         v.addLayout(state_row)
-        v.addWidget(hline())
 
-        # ------------------------------------------------------------------ indicadores integrados
-        grid = QGridLayout()
-        grid.setHorizontalSpacing(22)
-        grid.setVerticalSpacing(6)
-        blocks = self._metric_blocks(a)
-        for i, block in enumerate(blocks):
-            grid.addWidget(block, 0, i)
-            grid.setColumnStretch(i, 1)
-        v.addLayout(grid)
-        v.addWidget(hline(soft=True))
+        strip = QFrame()
+        strip.setObjectName("Metrics")
+        row = QHBoxLayout(strip)
+        row.setContentsMargins(20, 16, 16, 16)
+        row.setSpacing(14)
+        for i, block in enumerate(self._metric_blocks(a)):
+            if i:
+                rule = QFrame()
+                rule.setStyleSheet(f"background:{theme.BORDER_SOFT}; border:none;")
+                rule.setFixedWidth(1)
+                row.addWidget(rule)
+            block.title_label.setMinimumHeight(17)
+            row.addWidget(block, 1)
+        v.addWidget(strip)
 
-        # ------------------------------------------------------------------ O que aconteceu
+        if m["has_data"]:
+            # ------------------------------------------------------------------ gráficos
+            chart_box = QFrame()
+            chart_box.setObjectName("Metrics")
+            chart_row = QHBoxLayout(chart_box)
+            chart_row.setContentsMargins(22, 6, 22, 18)
+            chart_row.setSpacing(28)
+            # evolução
+            left = QVBoxLayout()
+            left.setSpacing(6)
+            left.addWidget(SectionTitle("Evolução em seis meses", "Faturamento e resultado (R$)"))
+            evo = w.service.monthly_evolution(biz.id, 6, w.year, w.month)
+            left.addWidget(MonthlyChart(evo, 162))
+            left.addWidget(label(
+                "A barra clara mostra o faturamento. O resultado estimado aparece em verde ou abaixo da linha em vermelho. "
+                "Meses sem registros aparecem como traço. Valores estimados a partir dos lançamentos.", "Small"))
+            chart_row.addLayout(left, 3)
+
+            # distribuição do faturamento
+            right = QVBoxLayout()
+            right.setSpacing(6)
+            right.addWidget(SectionTitle("Destino das receitas", "Distribuição estimada"))
+            right.addWidget(self._distribution_block(a))
+            right.addStretch(1)
+            chart_row.addLayout(right, 2)
+            v.addWidget(chart_box)
+
+        # O que aconteceu
         v.addWidget(SectionTitle("O que aconteceu", "Leitura do período"))
         v.addWidget(label(a["summary"]["situacao_geral"][0], "BigStatement"))
         if a["summary"]["mudancas_relevantes"]:
             v.addWidget(_bullets(a["summary"]["mudancas_relevantes"]))
-        if not m["has_data"]:
-            row = QHBoxLayout()
-            b1 = btn("Importar uma planilha ou PDF", "Primary")
-            b1.clicked.connect(lambda: w.navigate("Documentos"))
-            b2 = btn("Registrar um lançamento", "Ghost")
-            b2.clicked.connect(lambda: w.navigate("Meu dinheiro"))
-            row.addWidget(b1)
-            row.addWidget(b2)
-            row.addStretch(1)
-            v.addLayout(row)
+
 
         # ------------------------------------------------------------------ O que isso significa
         v.addWidget(SectionTitle("O que isso significa", "Em linguagem simples"))
@@ -153,30 +189,7 @@ class BusinessPage(ScrollPage):
             row.addStretch(1)
             v.addLayout(row)
 
-        # ------------------------------------------------------------------ gráficos
-        v.addWidget(hline())
-        chart_row = QHBoxLayout()
-        chart_row.setSpacing(28)
-        # evolução
-        left = QVBoxLayout()
-        left.setSpacing(6)
-        left.addWidget(SectionTitle("Evolução dos últimos 6 meses", "Faturamento e resultado (R$)"))
-        evo = w.service.monthly_evolution(biz.id, 6, w.year, w.month)
-        left.addWidget(MonthlyChart(evo, 190))
-        left.addWidget(label(
-            "Barra clara: faturamento do mês. Parte escura: resultado operacional estimado. "
-            "Meses sem registros aparecem como traço. Valores estimados a partir dos lançamentos.", "Small"))
-        chart_row.addLayout(left, 3)
-
-        # distribuição do faturamento
-        right = QVBoxLayout()
-        right.setSpacing(6)
-        right.addWidget(SectionTitle("Para onde vai o faturamento", "Distribuição estimada"))
-        right.addWidget(self._distribution_block(a))
-        chart_row.addLayout(right, 2)
-        v.addLayout(chart_row)
-
-        # ------------------------------------------------------------------ como chegamos
+        # Como chegamos
         v.addWidget(hline())
         exp = Expandable("Como chegamos a essa conclusão")
         for txt in self._method_lines(a, biz):
@@ -244,11 +257,11 @@ class BusinessPage(ScrollPage):
         c = a["cash"]
         blocks = [
             MetricBlock("Faturamento", format_brl(m.get("faturamento_cents")),
-                        f"{m.get('vendas_quantidade') or 0} venda(s) registrada(s)" if m["has_data"] else "Sem registros no período"),
+                        f"Vendas registradas · {m.get('vendas_quantidade') or 0}" if m["has_data"] else "Sem registros no período"),
             MetricBlock("Gastos totais", format_brl(m.get("despesas_total_cents")),
                         f"Variáveis {format_brl(m.get('custos_variaveis_cents'))} · Fixas {format_brl(m.get('despesas_fixas_cents'))}"
                         if m["has_data"] else "Sem registros no período"),
-            MetricBlock("Resultado operacional", format_brl(m.get("resultado_cents")),
+            MetricBlock("Resultado estimado", format_brl(m.get("resultado_cents")),
                         f"Margem de {format_percent(m.get('margem_resultado_pct'))}" if m.get("margem_resultado_pct") is not None else "Estimativa simplificada",
                         negative=bool(m.get("resultado_cents") is not None and m["resultado_cents"] < 0)),
         ]
@@ -266,7 +279,7 @@ class BusinessPage(ScrollPage):
             if ev.get("progress_pct") is not None:
                 note = f"{format_percent(ev['progress_pct'])} de {format_brl(ev.get('target_cents'))}"
             elif ev.get("required_pct") is not None:
-                note = f"Referência anterior: {format_brl(ev.get('reference_cents'))} · faltaria +{format_percent(ev['required_pct'])}"
+                note = f"Base de {format_brl(ev.get('reference_cents'))} · +{format_percent(ev['required_pct'])}"
             else:
                 note = ev["situation_label"]
             blocks.append(MetricBlock("Meta principal", format_brl(ev.get("target_cents")), note))

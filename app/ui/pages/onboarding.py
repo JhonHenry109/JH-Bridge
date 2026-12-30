@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QComboBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 
 from app.ui import theme
+from app.ui.illustration import BridgeLandscape
 from app.ui.widgets import InfoNote, PageHeader, ScrollPage, btn, hline, label
 
 
@@ -16,14 +17,42 @@ class OnboardingPage(ScrollPage):
 
     def _build(self):
         self.clear()
-        v = self.v
-        v.addWidget(PageHeader(
-            "Primeiro acesso",
-            "Vamos conhecer seu negócio.",
-            "Responda só o que quiser. Você pode deixar campos em branco e completar depois.",
-        ))
-        v.addWidget(hline())
-
+        split = QHBoxLayout()
+        split.setSpacing(24)
+        welcome = QFrame()
+        welcome.setObjectName("Hero")
+        side = QVBoxLayout(welcome)
+        side.setSpacing(0)
+        side.setContentsMargins(0, 0, 0, 0)
+        head = QVBoxLayout()
+        head.setContentsMargins(26, 30, 25, 0)
+        head.setSpacing(14)
+        head.addWidget(label("JH BRIDGE   /   BOAS-VINDAS", "HeroCaption"))
+        head.addWidget(label("Vamos conhecer seu negócio.", "HeroTitle"))
+        head.addWidget(label("Acompanhe suas vendas, organize recibos e planeje o próximo mês.", "HeroLead"))
+        side.addLayout(head)
+        side.addStretch()
+        scene = BridgeLandscape()
+        scene.setFixedHeight(182)
+        side.addWidget(scene)
+        foot = QVBoxLayout()
+        foot.setContentsMargins(25, 22, 25, 26)
+        foot.setSpacing(12)
+        foot.addWidget(label("Prefere explorar primeiro? Use os dados fictícios do Mercado Oliveira.", "HeroLead"))
+        demo = btn("Abrir demonstração", "Gold")
+        demo.clicked.connect(self._load_demo)
+        foot.addWidget(demo)
+        side.addLayout(foot)
+        split.addWidget(welcome, 4)
+        body = QFrame()
+        body.setObjectName("Metrics")
+        v = QVBoxLayout(body)
+        v.setSpacing(14)
+        v.setContentsMargins(28, 24, 28, 24)
+        split.addWidget(body, 7)
+        self.v.addLayout(split)
+        v.addWidget(PageHeader("Primeiro acesso", "Cadastre seu negócio",
+                               "Só o nome é obrigatório. Você pode completar o restante depois."))
         self.name_edit = QLineEdit()
         self.name_edit.setPlaceholderText("Ex.: Mercado Oliveira")
         self.name_edit.setMaxLength(120)
@@ -46,55 +75,52 @@ class OnboardingPage(ScrollPage):
         self.goal_edit = QLineEdit()
         self.goal_edit.setPlaceholderText("Ex.: aumentar o faturamento sem perder o controle dos gastos")
 
-        form = QFormLayout()
-        form.setSpacing(10)
-        form.setLabelAlignment(Qt.AlignLeft | Qt.AlignTop)
-        for text, widget in [
-            ("Qual é o nome do seu negócio? *", self.name_edit),
-            ("O que você vende ou qual serviço oferece?", self.what_edit),
-            ("Há quanto tempo está funcionando?", self.time_combo),
-            ("Trabalha sozinho ou possui equipe?", self.team_combo),
-            ("Como registra suas vendas atualmente?", self.records_combo),
-            ("Qual é sua principal preocupação?", self.concern_combo),
-            ("Qual objetivo deseja alcançar?", self.goal_edit),
+        form = QGridLayout()
+        form.setHorizontalSpacing(18)
+        form.setVerticalSpacing(7)
+        for col in range(2):
+            form.setColumnStretch(col, 1)
+        for row, col, span, text, widget in [
+            (0, 0, 2, "Nome do negócio *", self.name_edit),
+            (1, 0, 2, "Produtos ou serviços", self.what_edit),
+            (2, 0, 1, "Tempo de atividade", self.time_combo),
+            (2, 1, 1, "Tamanho da equipe", self.team_combo),
+            (3, 0, 1, "Como registra as vendas?", self.records_combo),
+            (3, 1, 1, "Principal preocupação", self.concern_combo),
+            (4, 0, 2, "Seu próximo objetivo", self.goal_edit),
         ]:
-            lb = label(text, "SubTitle")
-            lb.setMinimumWidth(215)
-            form.addRow(lb, widget)
+            lb = label(text, "FormLabel")
+            lb.setBuddy(widget)
+            widget.setAccessibleName(text)
+            if isinstance(widget, QComboBox):
+                widget.setMinimumContentsLength(12)
+                widget.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+                widget.lineEdit().setPlaceholderText("Selecione ou digite")
+            form.addWidget(lb, 2*row, col, 1, span)
+            form.addWidget(widget, 2*row+1, col, 1, span)
         v.addLayout(form)
 
         v.addWidget(label("COMO VOCÊ QUER COMEÇAR?", "SubTitle", wrap=False))
         self.mode_combo = QComboBox()
-        self.mode_combo.addItem("A. Já possuo documentos — quero importar planilhas, relatórios e arquivos", "documentos")
-        self.mode_combo.addItem("B. Quero começar do zero — vou registrar tudo no aplicativo", "zero")
-        self.mode_combo.addItem("C. Tenho poucas informações — vou combinar registros manuais e importação", "poucos")
+        self.mode_combo.addItem("Importar fotos, planilhas ou PDFs", "documentos")
+        self.mode_combo.addItem("Registrar meus lançamentos", "zero")
+        self.mode_combo.addItem("Combinar lançamentos e documentos", "poucos")
         self.mode_combo.setCurrentIndex(2)
         v.addWidget(self.mode_combo)
-        v.addWidget(label(
-            "As opções mudam apenas o próximo passo sugerido. Você poderá importar e registrar quando quiser. "
-            "Não pedimos CNPJ, CPF ou dados pessoais.", "Small"))
-
         self.error_label = QLabel("")
         self.error_label.setStyleSheet(f"color:{theme.RED}; font-size:12px;")
         self.error_label.setWordWrap(True)
+        self.error_label.hide()
         v.addWidget(self.error_label)
 
         row = QHBoxLayout()
         row.setSpacing(10)
         create = btn("Criar meu negócio", "Primary")
         create.clicked.connect(self._create)
-        demo = btn("Conhecer com dados de demonstração", "Ghost",
-                   "Carrega a empresa fictícia Mercado Oliveira para você explorar o programa")
-        demo.clicked.connect(self._load_demo)
         row.addWidget(create)
-        row.addWidget(demo)
+        row.addWidget(label("Seus dados ficam neste computador.", "Small"))
         row.addStretch(1)
         v.addLayout(row)
-
-        v.addWidget(InfoNote(
-            "A empresa demonstrativa “Mercado Oliveira” é fictícia. Os dados servem apenas para você testar "
-            "o programa desde o primeiro acesso, sem precisar de arquivos seus.", "info", "Sem dados seus? Use a demonstração"))
-        v.addStretch(1)
         self.name_edit.setFocus()
 
     def refresh(self):
@@ -113,6 +139,7 @@ class OnboardingPage(ScrollPage):
         }
 
     def _create(self):
+        self.error_label.show()
         data = self._collect()
         if not data["name"]:
             self.error_label.setText("Informe ao menos o nome do negócio para começar.")
@@ -123,7 +150,7 @@ class OnboardingPage(ScrollPage):
         except Exception as exc:
             self.error_label.setText(str(exc))
             return
-        self.error_label.setText("")
+        self.error_label.hide()
         self.window.on_business_created(b, data["onboarding_mode"])
 
     def _load_demo(self):

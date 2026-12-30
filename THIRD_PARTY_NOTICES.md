@@ -1,12 +1,14 @@
 # Avisos de terceiros e licenças
 
-O JH Bridge 0.1.0-alpha usa componentes de terceiros. Este arquivo lista cada um, sua licença e o
+O JH Bridge 0.2.0-alpha usa componentes de terceiros. Este arquivo lista cada um, sua licença e o
 uso no projeto. Os textos integrais ficam na pasta [`LICENSES/`](LICENSES/) e são copiados para
 dentro da distribuição. A versão ZIP mantém a pasta `LICENSES/` ao lado do executável.
 O EXE único descompacta esses arquivos em uma pasta temporária durante o uso.
 
 | Componente | Versão | Licença | Uso no JH Bridge |
 |---|---|---|---|
+| PyWinRT (runtime e projeções de OCR, imagens, idiomas, streams e Foundation) | 4.x | MIT | Acesso local ao reconhecimento de texto do Windows |
+| typing_extensions | 4.16 | PSF-2.0 | Dependência do PyWinRT |
 | Python | 3.12 | PSF | Interpretador incluído nos dois formatos para Windows |
 | PySide6 (Qt for Python) e shiboken6 | 6.12.1 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only (distribuído sob **LGPLv3**) | Interface gráfica (Qt Widgets, QtCore, QtGui) |
 | Qt 6 (bibliotecas dinâmicas incluídas pelo PySide6) | 6.12.x | LGPLv3 / GPLv3 (The Qt Company e contribuidores) | Base do PySide6 |

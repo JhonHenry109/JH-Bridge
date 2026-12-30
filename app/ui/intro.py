@@ -4,6 +4,7 @@ from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
 
 from app.ui import theme
+from app.ui.illustration import paint_bridge
 
 
 class BridgeIntro(QWidget):
@@ -17,7 +18,7 @@ class BridgeIntro(QWidget):
         self.anim = QVariantAnimation(self)
         self.anim.setStartValue(0.0)
         self.anim.setEndValue(1.0)
-        self.anim.setDuration(1850)
+        self.anim.setDuration(1640)
         self.anim.valueChanged.connect(self.frame)
         self.anim.finished.connect(self.finish)
         self.show()
@@ -55,9 +56,18 @@ class BridgeIntro(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         visible = 1 - ease(.81, 1)
         p.setOpacity(visible)
-        p.fillRect(self.rect(), QColor(theme.IVORY))
+        p.fillRect(self.rect(), QColor(theme.DEEP))
+        # O cenário sobe em planos enquanto o traço da marca se completa.
+        p.save()
+        reveal = ease(0, .64)
+        p.setOpacity(visible * reveal)
+        scale = min(self.width()/560, self.height()/455)
+        p.translate(self.width() - 420*scale, self.height() - (183 + 17*reveal)*scale)
+        p.scale(scale, scale)
+        paint_bridge(p, reveal)
+        p.restore()
         p.translate(self.width()/2, self.height()/2 - 40 - 10*ease(.81, 1))
-        p.setPen(QPen(QColor(theme.FOREST), 5, Qt.SolidLine, Qt.RoundCap))
+        p.setPen(QPen(QColor(theme.IVORY), 5, Qt.SolidLine, Qt.RoundCap))
         width = 64 * ease(0, .32)
         p.drawLine(QPointF(-width, 0), QPointF(width, 0))
         for x in (-46, 46):
@@ -70,16 +80,21 @@ class BridgeIntro(QWidget):
             path.lineTo(arc.pointAtPercent(i*t/60))
         p.drawPath(path)
         p.setPen(Qt.NoPen)
-        p.setBrush(QColor(theme.GOLD_DOT))
+        p.setBrush(QColor("#F1C073"))
         r = 9 * ease(.32, .55)
         p.drawEllipse(QPointF(0, -40 - 24*(1 - ease(.28, .55))), r, r)
         for text, font, y, a in [
-            ("bridge", QFont(theme.serif_family(), 39, QFont.Bold), 23, .27),
+            ("JH Bridge", QFont(theme.serif_family(), 39, QFont.Bold), 23, .27),
             ("Seu trabalho, mais claro.", QFont(theme.sans_family(), 12), 87, .44),
         ]:
             k = ease(a, a+.24)
             p.setOpacity(visible*k)
             p.setFont(font)
-            p.setPen(QColor(theme.FOREST if y == 23 else theme.GREEN2))
+            p.setPen(QColor(theme.IVORY if y == 23 else "#D1DFCF"))
             p.drawText(QRectF(-260, y + 10*(1-k), 520, 72 if y == 23 else 36), Qt.AlignCenter, text)
+        p.resetTransform()
+        p.setOpacity(visible * ease(.36, .6))
+        p.setPen(QColor("#CBDBD0"))
+        p.setFont(theme.sans_font(9))
+        p.drawText(28, self.height()-26, "Esc para pular")
         p.end()

@@ -8,10 +8,23 @@ Implementação: `app/importers/detectors.py`, `app/importers/mapping.py`, `app/
 |---|---|---|
 | CSV | Detecção de codificação (UTF-8, UTF-8 com BOM, Windows-1252, Latin-1) e separador (`;`, `,`, tabulação) | Formato brasileiro: vírgula decimal, milhar com ponto (`1.234,56`); aceita também `1234.56` |
 | XLSX | openpyxl, com escolha de aba | Fórmulas sem valor calculado geram aviso e célula vazia; **macros nunca são executadas**; `.xlsm` lido como planilha comum |
-| PDF textual | pypdf | Só camada de texto. PDF digitalizado é registrado como “sem texto extraível” (sem OCR nesta versão) |
+| PDF textual | pypdf | Só camada de texto. PDF digitalizado é registrado como “sem texto extraível” |
+| JPG/JPEG, PNG, WebP e BMP | Pillow e reconhecimento local do Windows | Uma foto estática de até 50 MB e 50 megapixels por vez |
 | TXT/JSON | Não suportado nesta versão | Botão e mensagem explicam os formatos aceitos |
 
 Limites: 50 MB por arquivo (`MAX_FILE_BYTES` em `detectors.py`); a prévia mostra as primeiras 200 linhas e a importação processa todas as linhas do arquivo; o PDF exibe as primeiras páginas na prévia e até 100 candidatos.
+
+## Fotos e recibos
+
+1. Transfira a foto para o computador. Arraste-a para a área de digitalização em **Documentos** ou use **Digitalizar foto**. Uma foto frontal, nítida e bem iluminada facilita a leitura.
+2. O Bridge corrige a orientação indicada no arquivo e reduz a imagem para até 3.000 pixels no lado maior. **Realçar papel** suaviza sombras e aumenta o contraste. Girar 90° ou mudar o realce refaz a leitura e pede confirmação se houver correções.
+3. Confira a transcrição editável de até 50 mil caracteres. O leitor prioriza português do Brasil e usa um idioma disponível se necessário. Sem reconhecimento, a imagem continua disponível para digitar a transcrição manualmente ou exportar a página em PDF.
+4. **Exportar PDF** salva uma cópia em um novo arquivo. O texto, se houver, aparece em páginas separadas da foto. Ele pode conter erros de leitura, especialmente em manuscritos, colunas, ângulos ou fotos com reflexo.
+5. **Registrar documento** grava no banco local da empresa o texto conferido, o caminho original, a identificação SHA-256 e informações da leitura. A transcrição passa a integrar os backups. A imagem não é copiada para o banco. Cancelar descarta a prévia, preservando qualquer PDF que você tenha exportado ou texto já copiado.
+6. Opcionalmente separe até 30 valores no padrão `R$ 12,34` para conferência. Esses candidatos ficam em quarentena. Só um lançamento confirmado altera os indicadores. Revise subtotais e totais para não contar o mesmo gasto duas vezes.
+7. Abra **Ver texto** no histórico mesmo se o original tiver mudado de pasta. Uma foto idêntica não gera outro registro no mesmo negócio.
+
+O reconhecimento é aplicado a imagens avulsas. Para um PDF digitalizado sem camada textual, exporte a página como JPG ou PNG e use **Digitalizar foto**. Não há pareamento direto com celulares.
 
 ## Fluxo de importação de tabela
 

@@ -9,6 +9,7 @@ from app.importers.detectors import (
     ImportErrorSafe, TableData, check_file_size, detect_kind, file_sha256,
     read_csv, read_pdf, read_xlsx,
 )
+from app.importers.photo import MAX_TEXT, PhotoScan, amounts
 from app.importers.mapping import map_row, suggest_mapping
 from app.models.entities import Entry
 from app.repositories.repo import (
@@ -391,6 +392,36 @@ class ImportService:
                 + (f" {invalid_rows} linha(s) inválida(s) separada(s) para revisão." if invalid_rows else "")}
 
     # ------------------------------------------------------------------
+    def save_photo(self, business_id: int, scan: PhotoScan, text: str, *, stage: bool = False) -> dict:
+        """Confirma apenas a transcrição revisada. A imagem não é copiada para o banco."""
+        text = text.strip()
+        if not text or len(text) > MAX_TEXT:
+            raise ImportErrorSafe("Confira o texto. Use de 1 a 50 mil caracteres.")
+        try:
+            check_file_size(scan.path)
+            if file_sha256(scan.path) != scan.sha256:
+                raise ImportErrorSafe("A foto mudou durante a conferência. Abra a imagem novamente.")
+        except OSError as exc:
+            raise ImportErrorSafe("A foto não está mais disponível. Selecione o arquivo novamente.") from exc
+        values = amounts(text) if stage else []
+        meta = {"text": text, "language": scan.language, "rotation": scan.rotation,
+                "enhance": scan.enhance, "edited": text != scan.text, "staged": len(values)}
+        with self.db.transaction(immediate=True):
+            previous = self.docs.find_by_hash(business_id, scan.sha256)
+            if previous:
+                return {"status": "duplicado", "message": "Essa foto já está em Documentos. Use Ver texto."}
+            doc_id = self.docs.create(business_id, scan.path.name, scan.sha256, scan.size_bytes,
+                                      "foto", "evidencia", str(scan.path), status="texto_extraido", meta=meta)
+            for value in values:
+                self.staging.add(business_id, doc_id, None, None,
+                                 {"kind": "valor", "text": value, "source": "foto"},
+                                 reason="Valor lido da foto. Confira com o original.", state="pendente")
+            self.misc.audit(business_id, "document", doc_id, "foto_registrada",
+                            f"Transcrição salva. Valores para conferir: {len(values)}.")
+        return {"status": "ok", "document_id": doc_id,
+                "message": "Texto salvo neste computador." +
+                (f" Valores para conferir: {len(values)}." if values else "")}
+
     def import_pdf(self, business_id: int, path: str | Path, progress_cb=None) -> dict:
         """Registra PDF textual em uma única transação: qualquer falha desfaz tudo."""
         with self.db.transaction(immediate=True):
@@ -465,7 +496,7 @@ class ImportService:
         msg = (f"PDF registrado: {len(pdf.pages)} página(s), {len(pdf.candidate_values)} valor(es)/data(s) candidato(s) "
                f"separados para revisão (não entram automaticamente nos totais).")
         if not pdf.has_text:
-            msg = "PDF registrado, mas sem texto extraível (OCR não suportado nesta versão). Veja a revisão."
+            msg = "PDF registrado sem camada de texto. Para ler a página, use Digitalizar foto com uma imagem."
         self._progress(progress_cb, "PDF registrado.")
         return {"status": "ok", "document_id": doc_id, "summary": {
             "pages": len(pdf.pages), "has_text": pdf.has_text,

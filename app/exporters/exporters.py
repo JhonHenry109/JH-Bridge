@@ -6,6 +6,7 @@ from datetime import datetime
 from html import escape
 from pathlib import Path
 
+from app import __version__
 from app.core.constants import (
     ACTION_STATUS_LABELS, ENTRY_TYPES, GOAL_STATUS_LABELS, REVIEW_CATEGORIES, REVIEW_STATUS_LABELS,
     STATUS_LABELS,
@@ -278,7 +279,7 @@ Confiabilidade dos indicadores: {esc(conf['label'])}</div></header>
 <h2>Origem dos dados</h2>
 <p>Calculado a partir dos lançamentos registrados e importados no JH Bridge. Ferramenta local de apoio à gestão.
 Não substitui acompanhamento contábil. Resultados são estimativas baseadas nos dados disponíveis.</p>
-<footer>JH Bridge 0.1.0-alpha · Documento gerado localmente, sem envio para serviços externos.</footer>
+<footer>JH Bridge {__version__} · Documento gerado localmente, sem envio para serviços externos.</footer>
 </div></body></html>"""
     dest.write_text(html, encoding="utf-8")
     return dest

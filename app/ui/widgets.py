@@ -1,7 +1,7 @@
 """Componentes próprios do JH Bridge (desenho leve com QPainter e widgets Qt)."""
 from __future__ import annotations
 
-from PySide6.QtCore import Property, QEasingCurve, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QTimer
+from PySide6.QtCore import Property, QEasingCurve, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QTimer, QVariantAnimation
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QAbstractButton, QComboBox, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy,
@@ -68,8 +68,8 @@ class HeaderCombo(QComboBox):
         self.setCursor(Qt.PointingHandCursor)
         self.setFocusPolicy(Qt.StrongFocus)
         self.setSizeAdjustPolicy(QComboBox.AdjustToContents)
-        self.setMinimumWidth(154 if calendar else 162)
-        self.setMaximumWidth(154 if calendar else 222)
+        self.setMinimumWidth(184 if calendar else 190)
+        self.setMaximumWidth(184 if calendar else 248)
         self.setFixedHeight(34)
 
     def showPopup(self):
@@ -123,8 +123,8 @@ class BrandLockup(QWidget):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(4)
-        lay.addWidget(BridgeMark(34))
-        word = QLabel("bridge")
+        lay.addWidget(BridgeMark(40, theme.IVORY))
+        word = QLabel("JH Bridge")
         word.setObjectName("BrandWord")
         dot = QLabel(".")
         dot.setObjectName("BrandDot")
@@ -156,8 +156,7 @@ def label(text: str, object_name: str = "Body", wrap: bool = True, rich: bool = 
     lb = QLabel(text)
     lb.setObjectName(object_name)
     lb.setWordWrap(wrap)
-    if rich:
-        lb.setTextFormat(Qt.RichText)
+    lb.setTextFormat(Qt.RichText if rich else Qt.PlainText)
     lb.setTextInteractionFlags(Qt.TextSelectableByMouse)
     return lb
 
@@ -194,8 +193,9 @@ class MetricBlock(QWidget):
                  status: str | None = None, parent=None):
         super().__init__(parent)
         self.lay = QVBoxLayout(self)
-        self.lay.setContentsMargins(0, 2, 18, 2)
-        self.lay.setSpacing(2)
+        self.lay.setContentsMargins(0, 2, 4, 2)
+        self.lay.setAlignment(Qt.AlignTop)
+        self.lay.setSpacing(5)
         self.title_label = label(title.upper(), "SubTitle", wrap=True)
         self.value_label = label(value, "SerifNumberNeg" if negative else "SerifNumber", wrap=False)
         self.lay.addWidget(self.title_label)
@@ -235,6 +235,7 @@ class Pill(QLabel):
         self.set_kind(text, kind)
         self.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
         self.setWordWrap(False)
+        self.setTextFormat(Qt.PlainText)
 
     def set_kind(self, text: str, kind: str):
         style, glyph = self.STYLES.get(kind, self.STYLES["info"])
@@ -282,6 +283,10 @@ class Expandable(QWidget):
     def __init__(self, title: str, content: QWidget | None = None, parent=None):
         super().__init__(parent)
         self._open = False
+        self._height = QPropertyAnimation(self, b"maximumHeight", self)
+        self._height.setDuration(185)
+        self._height.setEasingCurve(QEasingCurve.OutCubic)
+        self._height.finished.connect(self._settled)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 4, 0, 4)
         lay.setSpacing(4)
@@ -309,11 +314,23 @@ class Expandable(QWidget):
         self._open = is_open
         base = self.toggle.text()[3:].strip()
         self.toggle.setText(("－  " if is_open else "＋  ") + base)
-        if is_open:
-            self.content.setVisible(True)
-            theme.fade_in(self.content)
-        else:
-            self.content.setVisible(False)
+        self._height.stop()
+        start = self.height()
+        self.content.show()
+        if not theme.Motion.enabled or not self.isVisible():
+            self._settled()
+            return
+        self.layout().activate()
+        end = self.layout().totalHeightForWidth(self.width()) if is_open else self.toggle.height() + 8
+        if end <= 0:
+            end = self.sizeHint().height()
+        self._height.setStartValue(start)
+        self._height.setEndValue(end)
+        self._height.start()
+
+    def _settled(self):
+        self.content.setVisible(self._open)
+        self.setMaximumHeight(16777215)
 
     def toggle_open(self):
         self.set_open(not self._open)
@@ -374,7 +391,33 @@ class AnimatedBar(QWidget):
         p.end()
 
 
-class MonthlyChart(QWidget):
+class RevealChart(QWidget):
+    """O desenho acompanha a entrada da página. Os dados nunca são interpolados."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.progress = 1.0
+        self._reveal = QVariantAnimation(self)
+        self._reveal.setDuration(200)
+        self._reveal.setStartValue(0.)
+        self._reveal.setEndValue(1.)
+        self._reveal.setEasingCurve(QEasingCurve.OutCubic)
+        self._reveal.valueChanged.connect(self._frame)
+
+    def _frame(self, progress):
+        self.progress = progress
+        self.update()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._reveal.stop()
+        self.progress = 1.
+        if theme.Motion.enabled:
+            self.progress = 0.
+            self._reveal.start()
+
+
+class MonthlyChart(RevealChart):
     """Evolução mensal: barras de faturamento com marca de resultado. Sem biblioteca pesada."""
 
     def __init__(self, data: list[dict], height: int = 190, parent=None):
@@ -394,12 +437,18 @@ class MonthlyChart(QWidget):
         plot_w, plot_h = w - left - right, h - top - bottom
         p.fillRect(self.rect(), QColor(theme.PAPER))
         p.setPen(QPen(QColor(theme.BORDER_SOFT), 1))
-        base_y = top + plot_h
-        p.drawLine(left, base_y, w - right, base_y)
+        high = max([max(d.get("revenue_cents") or 0, d.get("result_cents") or 0) for d in self.data] + [0])
+        low = min([d.get("result_cents") or 0 for d in self.data] + [0])
+        span = max(1, high-low)
+        base_y = top + plot_h * (1 + low/span)
+        for j in range(1, 4):
+            y = int(top + plot_h*j/4)
+            p.drawLine(left, y, w-right, y)
+        p.setPen(QPen(QColor(theme.BORDER), 1.2))
+        p.drawLine(left, int(base_y), w-right, int(base_y))
         n = max(1, len(self.data))
         slot = plot_w / n
         bar_w = min(34.0, slot * 0.42)
-        max_val = max([max(d.get("revenue_cents") or 0, d.get("result_cents") or 0, 0) for d in self.data] + [1])
         self._bar_rects = []
         small = QFont(theme.sans_family())
         small.setPointSizeF(8.5)
@@ -409,30 +458,33 @@ class MonthlyChart(QWidget):
         for i, d in enumerate(self.data):
             cx = left + slot * i + slot / 2
             p.setPen(QColor(theme.NEUTRAL))
-            p.drawText(QRectF(cx - slot / 2, base_y + 6, slot, 18), Qt.AlignHCenter | Qt.AlignTop, d.get("label", ""))
+            p.drawText(QRectF(cx - slot / 2, top + plot_h + 6, slot, 18), Qt.AlignHCenter | Qt.AlignTop, d.get("label", ""))
             if not d.get("has_data"):
                 p.setPen(Qt.NoPen)
                 p.setBrush(QColor("#EFECE1"))
                 p.drawRoundedRect(QRectF(cx - bar_w / 2, base_y - 4, bar_w, 4), 2, 2)
                 continue
             rev = max(d.get("revenue_cents") or 0, 0)
-            res = max(d.get("result_cents") or 0, 0)
-            rev_h = plot_h * (rev / max_val)
+            res = d.get("result_cents") or 0
+            t = max(0., min(1., self.progress*1.36 - .36*i/max(1, n-1)))
+            rev_h = plot_h * (rev/span) * t
             r1 = QRectF(cx - bar_w / 2, base_y - rev_h, bar_w, rev_h)
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(theme.SAGE_DEEP if res >= 0 else "#E5D7D3"))
             p.drawRoundedRect(r1, 1.5, 1.5)
-            if res > 0:
-                res_h = plot_h * (res / max_val)
-                r2 = QRectF(cx - bar_w / 2, base_y - res_h, bar_w, res_h)
-                p.setBrush(QColor(theme.FOREST))
+            res_h = plot_h * (res/span) * t
+            if res:
+                r2 = QRectF(cx - bar_w/2, base_y - max(0, res_h), bar_w, abs(res_h))
+                p.setBrush(QColor(theme.FOREST if res > 0 else theme.RED))
                 p.drawRoundedRect(r2, 1.5, 1.5)
             self._bar_rects.append((QRectF(cx - slot / 2, top, slot, plot_h), d))
             # valor de faturamento no topo da barra
+            p.setOpacity(t)
             p.setFont(val_font)
             p.setPen(QColor(theme.FOREST))
             txt = format_brl(rev).replace("R$ ", "")
-            p.drawText(QRectF(cx - slot / 2, base_y - rev_h - 18, slot, 16), Qt.AlignHCenter | Qt.AlignBottom, txt)
+            p.drawText(QRectF(cx - slot / 2, base_y - max(rev_h, res_h) - 18, slot, 16), Qt.AlignHCenter | Qt.AlignBottom, txt)
+            p.setOpacity(1.)
             p.setFont(small)
         p.end()
 
@@ -451,7 +503,7 @@ class MonthlyChart(QWidget):
         QToolTip.hideText()
 
 
-class DistributionBar(QWidget):
+class DistributionBar(RevealChart):
     """Distribuição do faturamento: custos variáveis, despesas fixas e resultado.
 
     Usada na educação contextual (R$ 100 vendidos) e na página Meu dinheiro.
@@ -486,6 +538,7 @@ class DistributionBar(QWidget):
         font.setPointSizeF(8.5)
         font.setBold(True)
         p.setFont(font)
+        p.setClipRect(QRectF(0, 0, w*self.progress, h))
         for s in self.segments:
             sw = w * (max(s.get("share", 0), 0) / total)
             if sw <= 0:
@@ -495,8 +548,8 @@ class DistributionBar(QWidget):
             p.setBrush(color)
             p.drawRect(QRectF(x, 2, max(sw - 1.5, 1), h - 4))
             label_txt = s.get("label", "")
-            if label_txt and sw > 56:
-                p.setPen(QColor(theme.IVORY if s.get("kind") in {"fixed", "negative", "variable"} else theme.INK))
+            if label_txt and sw > p.fontMetrics().horizontalAdvance(label_txt) + 12:
+                p.setPen(QColor(theme.IVORY if s.get("kind") in {"fixed", "negative"} else theme.INK))
                 p.drawText(QRectF(x + 6, 2, sw - 12, h - 4), Qt.AlignVCenter | Qt.AlignLeft, label_txt)
             x += sw
         p.end()
@@ -504,35 +557,35 @@ class DistributionBar(QWidget):
 
 # ------------------------------------------------------------------ página com rolagem
 class ScrollPage(QScrollArea):
-    """Página com área ampla de leitura. Conteúdo centralizado em coluna de até 1040 px."""
+    """Página com área ampla de leitura. Conteúdo centralizado em coluna de até 1220 px."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("PageScroll")
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.NoFrame)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         inner = QWidget()
         inner.setObjectName("ScrollInner")
         hl = QHBoxLayout(inner)
-        hl.setContentsMargins(36, 24, 36, 44)
+        hl.setContentsMargins(24, 22, 24, 44)
         hl.setSpacing(0)
         hl.addStretch(1)
         self.content = QWidget()
         self.content.setObjectName("PageRoot")
-        self.content.setMaximumWidth(1040)
-        self.content.setFixedWidth(1040)
+        self.content.setMaximumWidth(1220)
+        self.content.setFixedWidth(1220)
         self.content.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Preferred)
         self.v = QVBoxLayout(self.content)
         self.v.setContentsMargins(2, 0, 2, 0)
-        self.v.setSpacing(12)
+        self.v.setSpacing(14)
         hl.addWidget(self.content, 0, Qt.AlignTop)
         hl.addStretch(1)
         self.setWidget(inner)
 
     def _fit_content(self):
-        avail = self.viewport().width() - 72
-        self.content.setFixedWidth(max(320, min(1040, avail)))
+        avail = self.viewport().width() - 48
+        self.content.setFixedWidth(max(320, self.v.minimumSize().width(), min(1220, avail)))
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -570,6 +623,9 @@ class Toast(QLabel):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("Toast")
+        self.setTextFormat(Qt.PlainText)
+        self.setMaximumWidth(640)
+        self.setWordWrap(True)
         self.setVisible(False)
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
