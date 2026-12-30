@@ -1,0 +1,27 @@
+# Como repetir a validação
+
+Ambiente Windows com dados fictícios. Não selecione um banco de produção para os ensaios. Use um diretório vazio e dedicado em JHBRIDGE_DATA_DIR. As capturas de telefone devem excluir informações sensíveis.
+
+1. Rode `.venv\Scripts\python.exe -m pytest -q`. Antes do Connect foram 126 testes. A execução integrada cobriu 146 em 50,49 s. O conjunto inclui vínculos, interrupção, revogação, reinício, alterações, exclusão, testes financeiros, isolamento e formatos de entrada. O teste de reconexão imediata revelou concorrência com a liberação do slot após perda de confirmação. Foi incluída espera limitada e o ensaio passou.
+2. Repita a [interoperação com Java](../../mobile/README.md). Na empresa fictícia, o QR gerado pelo Windows foi lido pelo ZXing, houve 79 blocos na leitura integral, 5 após alterar um centavo e 0 sem mudanças. O cliente recusou o certificado divergente, o cursor corrompido e o dispositivo revogado. O teste usa chaves efêmeras de laboratório. Não avalia o hardware do telefone.
+3. Rode `.venv\Scripts\python.exe scripts\build_exe.py` e repita com `--onefile`. Compare a assinatura e os hashes. Extraia o ZIP em pasta separada da instalação. Verifique abertura, fechamento, validação e integridade. Ambos os formatos abriram e encerraram com 126 lançamentos sintéticos preservados, em processo sem PATH do Python. O esquema 2 foi mantido.
+4. Siga [a compilação Android](../../mobile/README.md). Confira a assinatura e compare o certificado das duas builds de mesma variante. Não instale a variante de desenvolvimento por cima da distribuição.
+
+## Roteiro de campo
+
+| ID | Ensaio | Critério |
+|---|---|---|
+| T01 | Com o PC na empresa fictícia, vincule pela câmera e confira o mesmo código | Novembro mostra faturamento de R$ 4.000,00 e resultado de R$ 400,00 |
+| T02 | Edite uma venda de teste no PC e atualize | O valor muda uma única vez, com o mesmo mês e categoria |
+| T03 | Encerre o Bridge Windows | Consulte os últimos dados com data e indicação de indisponibilidade |
+| T04 | Com autorização, deixe o telefone de teste sem rede e reabra | Autenticação local e leitura da mesma cópia |
+| T05 | Configure uma VPN privada controlada e troque o celular para outra rede | Compare a rota secundária e o resultado, sem publicar a porta |
+| T06 | Interrompa, altere o endereço e recupere | O certificado permanece e a cópia não é parcial |
+| T07 | Envie um CSV fictício e salve uma cópia no PC | Um recibo e nenhuma gravação financeira automática |
+| T08 | Coloque um arquivo na fila offline, reabra e reconecte | Um único recebimento, inclusive se o ACK for perdido |
+| T09 | Revogue o vínculo no PC | Novas consultas recusadas, cópia anterior claramente identificada |
+| T10 | Reinicie os dois programas e reative o Connect | Sem novo QR para uma autorização ainda válida |
+| T11 | Instale os pacotes em ambiente limpo | Início sem dependências de desenvolvimento |
+| T12 | Atualize a instalação de teste com a mesma assinatura | Dados e identidade preservados |
+
+Um roteiro não comprova execução. Consulte a matriz de resultados da entrega. Para reproduzir em dispositivo físico, use apenas a demonstração, um aparelho com bloqueio de tela ativo e uma rede sob seu controle.

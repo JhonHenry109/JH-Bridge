@@ -39,6 +39,7 @@ def month_label(y: int, m: int) -> str:
 class MainWindow(QMainWindow):
     def __init__(self, service):
         super().__init__()
+        self.connect_service = None
         self.service = service
         self.business = None
         self.year, self.month = date.today().year, date.today().month
@@ -176,6 +177,12 @@ class MainWindow(QMainWindow):
         right.setObjectName("Small")
         lay.addWidget(left)
         lay.addStretch(1)
+        self.connect_button = QPushButton("Conectar celular")
+        self.connect_button.setFlat(True)
+        self.connect_button.setCursor(Qt.PointingHandCursor)
+        self.connect_button.setStyleSheet("QPushButton{color:#25483B;padding:1px 12px;font-weight:600;} QPushButton:hover{background:#DFE8DD;}")
+        self.connect_button.clicked.connect(self.open_connect)
+        lay.addWidget(self.connect_button)
         lay.addWidget(right)
 
     # ------------------------------------------------------------------ estado inicial
@@ -190,6 +197,7 @@ class MainWindow(QMainWindow):
         self._select_business(b, navigate_to="Meu negócio")
 
     def _show_onboarding(self):
+        self.stop_connect()
         self.business = None
         self._current_name = None
         for b in self._nav_buttons.values():
@@ -224,6 +232,8 @@ class MainWindow(QMainWindow):
         self._syncing = False
 
     def _select_business(self, b, navigate_to: str = "Meu negócio"):
+        if self.connect_service and self.connect_service.bid != b.id:
+            self.stop_connect()
         self.business = b
         ly, lm = self.service.latest_data_month(b.id)
         self.year, self.month = ly, lm
@@ -404,7 +414,33 @@ class MainWindow(QMainWindow):
     def open_help(self):
         HelpDialog(self).exec()
 
+    def open_connect(self):
+        if self.business is None:
+            self.show_toast("Selecione uma empresa para conectar.")
+            return
+        try:
+            from app.ui.connect_dialog import ConnectDialog
+            dlg = ConnectDialog(self)
+            dlg.exec()
+            dlg.deleteLater()
+        except Exception:
+            self.show_toast("Não foi possível abrir os dispositivos. Verifique o perfil do Windows.")
+
+    def stop_connect(self):
+        if self.connect_service:
+            self.connect_service.stop()
+            self.connect_service = None
+            self.connect_button.setText("Conectar celular")
+
+    def closeEvent(self, event):
+        self.stop_connect()
+        super().closeEvent(event)
+
     def open_settings(self):
+        if self.connect_service and self.connect_service.running:
+            self.show_toast("Desative o Connect antes de acessar as opções de restauração.")
+            return
+        self.stop_connect()
         dlg = SettingsDialog(self.service, self, self)
         dlg.exec()
         if self._current_name:

@@ -1,6 +1,6 @@
 # Avisos de terceiros e licenças
 
-O JH Bridge 0.2.0-alpha usa componentes de terceiros. Este arquivo lista cada um, sua licença e o
+O JH Bridge 0.3.0-alpha usa componentes de terceiros. Este arquivo lista cada um, sua licença e o
 uso no projeto. Os textos integrais ficam na pasta [`LICENSES/`](LICENSES/) e são copiados para
 dentro da distribuição. A versão ZIP mantém a pasta `LICENSES/` ao lado do executável.
 O EXE único descompacta esses arquivos em uma pasta temporária durante o uso.
@@ -43,3 +43,8 @@ O EXE único descompacta esses arquivos em uma pasta temporária durante o uso.
 - Este resumo foi elaborado a partir dos metadados (METADATA/dist-info) das versões instaladas em
   dezembro de 2026. Antes de uma distribuição pública, revise as licenças das versões que forem
   efetivamente empacotadas.
+
+## Bridge Connect
+
+Windows usa cryptography (Apache-2.0 ou BSD-3-Clause, inclui OpenSSL), cffi (MIT), pycparser (BSD), qrcode (BSD) e defusedxml (PSF). A montagem copia as licenças das distribuições Python. Ver também os avisos do Qt Network na distribuição PySide6.
+No Android, o leitor usa ZXing Core 3.5.4, Apache-2.0. O APK inclui o texto de licença em assets. Ferramentas de compilação e emuladores não são redistribuídos.

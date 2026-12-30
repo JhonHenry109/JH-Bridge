@@ -1,0 +1,15 @@
+# Histórico de versões
+
+## 0.3.0-alpha • prévia em validação
+
+- Connect opcional no Windows, com escolha de interface, escopo por empresa, QR de uso único, comparação de códigos e revogação.
+- JH Bridge Mobile para Android 11 ou superior. Consulta do último período, histórico, metas, alertas e relatórios com horário da cópia. A atualização incremental exige PC disponível. A última leitura fica disponível offline após a autenticação local.
+- Transferências protegidas com recibos, validação em processo separado e caixa de entrada para revisão manual.
+- Comunicação em rede local e segunda rota por VPN privada já configurada. Não há servidor público, túnel automático, garantia de acesso universal ou distribuição na Play Store.
+- O PC deve permanecer aberto. Em segundo plano, o Android pode agendar um lembrete genérico. A sincronização ocorre no primeiro plano. As validações físicas e entre redes continuam pendentes. Os executáveis Windows não têm assinatura Authenticode.
+
+Consulte [instalação, conexão e segurança](docs/connect/GUIA.md), [ensaios](docs/connect/RELATORIO_TESTES.md) e [limitações](docs/connect/RELATORIO_COMPATIBILIDADE.md). Não há nova release pública anunciada por este documento.
+
+## 0.2.0-alpha
+
+Painel Windows e leitura local de fotos para conferência. [Versão anterior](https://github.com/JhonHenry109/JH-Bridge/releases/tag/v0.2.0-alpha).

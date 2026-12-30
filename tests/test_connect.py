@@ -1,0 +1,241 @@
+"""Somente loopback temporário e empresas sintéticas."""
+import base64
+import io
+import json
+import socket
+import ssl
+import sys
+import time
+from contextlib import closing
+
+import pytest
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+
+from app.connect.inbox import check_name, validate, LIMIT
+from app.connect.identity import digest, dpapi
+from app.connect.server import Connect, send, receive, private
+from app.connect.snapshot import project, sync, encode
+
+windows = pytest.mark.skipif(sys.platform != "win32", reason="DPAPI")
+
+
+@pytest.fixture
+def live(demo_service):
+    svc, demo = demo_service
+    hub = Connect(svc, demo["business_id"])
+    assert not hub.running
+    hub.start("127.0.0.1", port=0, testing=True)
+    yield hub
+    hub.stop()
+
+
+def tls(hub):
+    import cryptography.x509 as x
+    raw = dpapi((hub.folder / "identity.dpapi").read_bytes(), True)
+    cert = x.load_pem_x509_certificate(raw[raw.index(b"-----BEGIN CERTIFICATE"):])
+    ctx = ssl.create_default_context(cadata=cert.public_bytes(serialization.Encoding.PEM).decode())
+    return ctx.wrap_socket(socket.create_connection(("127.0.0.1", hub.port), 6),
+                           server_hostname="JH Bridge Connect")
+
+
+def hello(hub, invite, key):
+    pub = key.public_key().public_bytes(serialization.Encoding.DER,
+                                        serialization.PublicFormat.SubjectPublicKeyInfo)
+    return dict(v=1, op="pair", token=invite["token"], public=base64.b64encode(pub).decode())
+
+
+def proof(conn, key):
+    r = receive(conn)
+    sig = key.sign(r["challenge"].encode(), ec.ECDSA(hashes.SHA256()))
+    send(conn, {"signature": base64.b64encode(sig).decode()})
+    return receive(conn)
+
+
+def paired(hub, files=True, accept=True):
+    invite = json.loads(hub.qr(3, True, files))
+    key = ec.generate_private_key(ec.SECP256R1())
+    with tls(hub) as con:
+        send(con, hello(hub, invite, key))
+        code = proof(con, key)["code"]
+        assert not hub.decide("invalid", True)
+        assert hub.decide(code, accept)
+        r = receive(con)
+        if not accept:
+            assert r["error"] == "denied"
+            return
+    with tls(hub) as con:
+        send(con, hello(hub, invite, key))
+        assert receive(con)["error"] == "denied"
+    return key, r["device"]
+
+
+def query(hub, pair, payload, upload=False, ack=True):
+    key, device = pair
+    with tls(hub) as con:
+        send(con, dict(v=1, op="upload" if upload else "sync", device=device))
+        assert proof(con, key)["ok"]
+        send(con, payload)
+        r = receive(con, 2000000)
+        if ack and not upload:
+            send(con, {"ack": r["cursor"]})
+            assert receive(con)["ok"]
+        return r
+
+
+@windows
+def test_pair_reject_interrupt_expire_replay(live):
+    paired(live, accept=False)
+    assert not live.devices
+    key = ec.generate_private_key(ec.SECP256R1())
+    invite = json.loads(live.qr())
+    live.invite["until"] = time.monotonic() - 1
+    with tls(live) as con:
+        send(con, hello(live, invite, key))
+        assert receive(con)["error"] == "denied"
+    invite = json.loads(live.qr())
+    with tls(live) as con:
+        send(con, hello(live, invite, key))
+        proof(con, key)
+    live.cancel()
+    assert not live.devices
+    assert paired(live)[1] in live.devices
+
+
+@windows
+def test_credentials_and_revocation(live):
+    key, did = paired(live, False)
+    with tls(live) as con:
+        send(con, dict(v=1, op="sync", device=did))
+        assert proof(con, ec.generate_private_key(ec.SECP256R1()))["error"] == "denied"
+    for op, v in [("upload", 1), ("admin", 1), ("sync", 2)]:
+        with tls(live) as con:
+            send(con, dict(v=v, op=op, device=did))
+            assert receive(con)["error"] == "denied"
+    live.devices[did]["expires"] = 1
+    with tls(live) as con:
+        send(con, dict(v=1, op="sync", device=did))
+        assert receive(con)["error"] == "expired"
+    live.revoke(did)
+    assert not Connect(live.service, live.bid).devices
+    with tls(live) as con:
+        send(con, dict(v=1, op="sync", device=did))
+        assert receive(con)["error"] == "revoked"
+
+
+@windows
+def test_finance_incremental_recovery(live):
+    pair = paired(live)
+    first = query(live, pair, {"cursor": ""}, ack=False)
+    replay = query(live, pair, {"cursor": first["cursor"]})
+    assert replay["base"] == "" and replay["put"] == first["put"]
+    blocks = {k: json.loads(v) for k, v in replay["put"].items()}
+    assert blocks["finance"]["resultado_cents"] == 40000
+    assert blocks["finance"]["faturamento_cents"] == 400000
+    assert blocks["history"][-2]["result_cents"] == 30000
+    assert blocks["cash"]["closing_balance_cents"] is None
+    assert blocks["goals"][0]["target_cents"] == 500000
+    assert blocks["alerts"] and blocks["tips"] and blocks["categories"]
+    assert not query(live, pair, {"cursor": first["cursor"]})["put"]
+    svc = live.service
+    entry = blocks["order"][0]
+    with svc.db.transaction():
+        svc.db.execute("UPDATE financial_entries SET amount_cents=12345 WHERE id=?", (entry,))
+    changed = query(live, pair, {"cursor": first["cursor"]})
+    assert "e" + entry in changed["put"] and "company" not in changed["put"]
+    svc.delete_entry(live.bid, int(entry))
+    deleted = query(live, pair, {"cursor": changed["cursor"]})
+    assert "e" + entry in deleted["delete"]
+    assert query(live, pair, {"cursor": "lost"})["base"] == ""
+
+
+@windows
+def test_document_receipt_integrity_and_scope(live, tmp_path):
+    pair = paired(live)
+    raw = b"data;valor\n2026-10-10;20\n"
+    msg = dict(name="Ensaio.csv", content=base64.b64encode(raw).decode(),
+               sha=digest(raw), id="a"*32)
+    assert query(live, pair, dict(msg, sha="0"*64), True)["error"] == "denied"
+    r = query(live, pair, msg, True)
+    assert r["status"] == "received" and query(live, pair, msg, True) == r
+    assert query(live, pair, dict(msg, id="b"*32), True) == r
+    box = live.inbox
+    assert not box.pending("other") and not box.statuses(live.scope, "other")
+    rows = box.pending(live.scope)
+    assert len(rows) == 1
+    dest = tmp_path / "Ensaio.csv"
+    dest.write_bytes(b"existing")
+    with pytest.raises(FileExistsError):
+        box.finish(live.scope, rows[0][0], tmp_path)
+    assert dest.read_bytes() == b"existing"
+    (tmp_path / "safe").mkdir()
+    box.finish(live.scope, rows[0][0], tmp_path / "safe")
+    assert (tmp_path / "safe" / dest.name).read_bytes() == raw
+    assert box.statuses(live.scope, pair[1])[msg["id"]] == "saved"
+
+
+@windows
+def test_scope_and_restart(live):
+    p = paired(live, False)
+    service = live.service
+    alternate = service.create_business({"name": "Somente local"})
+    other = Connect(service, alternate.id)
+    assert not other.devices
+    with pytest.raises(PermissionError):
+        project(service, alternate.id, live.scope, 3, True)
+    old_port = live.port
+    pin = live.pin
+    live.stop()
+    with pytest.raises(OSError):
+        with closing(socket.create_connection(("127.0.0.1", old_port), .4)):
+            pass
+    live.start("127.0.0.1", port=0, testing=True)
+    assert live.pin == pin
+    assert "Somente local" not in str(query(live, p, {"cursor": ""}))
+
+
+@pytest.mark.parametrize("name", ["../a.pdf", "a.exe", "a/b.png", "CON.csv", "a..jpg", "a.csv:doc", "\\z.pdf"])
+def test_name(name):
+    with pytest.raises(ValueError):
+        check_name(name)
+
+
+@pytest.mark.parametrize("ext,body", [(".xlsx", b"bad"), (".pdf", b"%PDF-not-valid"),
+                                    (".jpg", b"none"), (".csv", b"a;b\n1;=bad"),
+                                    (".png", b"x"*(LIMIT+1))], ids=["book","pdf","photo","formula","large"])
+def test_invalid_file(ext, body):
+    with pytest.raises(Exception):
+        validate(body, ext)
+
+
+def test_formats():
+    from PIL import Image
+    from openpyxl import Workbook
+    from pypdf import PdfWriter
+    for fmt in ["PNG", "JPEG"]:
+        stream = io.BytesIO()
+        Image.new("RGB", (80, 100)).save(stream, fmt)
+        validate(stream.getvalue(), "." + fmt.lower())
+    stream = io.BytesIO()
+    doc = PdfWriter()
+    doc.add_blank_page(width=100, height=100)
+    doc.write(stream)
+    validate(stream.getvalue(), ".pdf")
+    stream = io.BytesIO()
+    wb = Workbook()
+    wb.active.append(["Data", "Valor"])
+    wb.save(stream)
+    validate(stream.getvalue(), ".xlsx")
+
+
+def test_revisions():
+    full, prev = sync({"x": None, "a": 1}, "", None)
+    delta, rev = sync({"y": 2, "a": 1}, full["cursor"], prev)
+    assert delta["put"] == {"y": "2"} and delta["delete"] == ["x"]
+    assert sync({"a": 1, "y": 2}, rev[0], rev)[0]["cursor"] == rev[0]
+    assert b"null" in encode(full)
+
+
+def test_private():
+    assert not private("0.0.0.0") and not private("127.0.0.1")
+    assert private("100.64.0.1") and private("10.0.0.1")

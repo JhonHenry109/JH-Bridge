@@ -68,3 +68,13 @@ Desktop.ini
 
 # Relatórios locais de validação e capturas com caminhos da máquina
 /REVISAO_CHATGPT/
+
+*.keystore
+*.apk
+*.aab
+*.idsig
+*.dpapi
+*.der
+*.avd/
+local.properties
+.gradle/

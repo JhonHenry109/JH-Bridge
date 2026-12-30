@@ -1,10 +1,10 @@
 """Empacota o JH Bridge para Windows com PyInstaller (pasta portátil ou EXE único).
 
 Gera:
-  dist/0.2.0-alpha/JH-Bridge-Windows-x64.exe e SHA-256 (com --onefile)
-  dist/0.2.0-alpha/JH-Bridge/JH-Bridge.exe  (e pasta _internal)
-  dist/0.2.0-alpha/JH-Bridge-v0.2.0-alpha-Windows-x64.zip
-  dist/0.2.0-alpha/JH-Bridge-v0.2.0-alpha-Windows-x64.zip.sha256
+  dist/0.3.0-alpha/JH-Bridge-Windows-x64.exe e SHA-256 (com --onefile)
+  dist/0.3.0-alpha/JH-Bridge/JH-Bridge.exe  (e pasta _internal)
+  dist/0.3.0-alpha/JH-Bridge-v0.3.0-alpha-Windows-x64.zip
+  dist/0.3.0-alpha/JH-Bridge-v0.3.0-alpha-Windows-x64.zip.sha256
 
 Uso: .venv/Scripts/python.exe scripts/build_exe.py [--onefile] [--output DIRETÓRIO]
 """
@@ -55,7 +55,7 @@ def checksum(path: Path) -> str:
 
 def extra_licenses() -> list[tuple[Path, str]]:
     files = [(Path(sys.base_prefix) / "LICENSE.txt", "Python")]
-    for package in ("openpyxl", "et-xmlfile", "typing_extensions", "winrt-runtime",
+    for package in ("cryptography", "qrcode", "cffi", "pycparser", "defusedxml", "openpyxl", "et-xmlfile", "typing_extensions", "winrt-runtime",
                     "winrt-Windows.Foundation", "winrt-Windows.Foundation.Collections",
                     "winrt-Windows.Media.Ocr", "winrt-Windows.Graphics.Imaging",
                     "winrt-Windows.Storage.Streams", "winrt-Windows.Globalization"):
@@ -103,7 +103,6 @@ def main():
         "--exclude-module", "PySide6.QtCharts",
         "--exclude-module", "PySide6.QtPdf",
         "--exclude-module", "PySide6.QtPdfWidgets",
-        "--exclude-module", "PySide6.QtNetwork",
     ]
     licenses = extra_licenses()
     if opts.onefile:
@@ -134,6 +133,7 @@ def main():
     (app_dir / "docs").mkdir(exist_ok=True)
     for doc in [*(ROOT / "docs").glob("*.md"), ROOT / "docs/jh-bridge.png", ROOT / "docs/leitura-foto.png"]:
         shutil.copy2(doc, app_dir / "docs" / doc.name)
+    shutil.copytree(ROOT / "docs/connect", app_dir / "docs/connect", dirs_exist_ok=True)
     lic_dest = app_dir / "LICENSES"
     shutil.copytree(ROOT / "LICENSES", lic_dest, dirs_exist_ok=True)
     for src, package in licenses:

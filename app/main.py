@@ -82,6 +82,7 @@ def main(argv: list[str] | None = None) -> int:
     if theme.Motion.enabled:
         from app.ui.intro import BridgeIntro
         window.intro = BridgeIntro(window)
+    app.aboutToQuit.connect(window.stop_connect)
     code = app.exec()
     # espera workers em andamento terminarem e fecharem a própria conexão SQLite
     for worker in window.findChildren(QThread):

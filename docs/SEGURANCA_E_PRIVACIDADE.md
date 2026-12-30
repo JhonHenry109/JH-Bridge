@@ -4,7 +4,7 @@ O JH Bridge foi feito para lidar com informações empresariais que podem ser co
 
 ## Princípios seguidos
 
-1. **Processamento local e offline.** Nenhuma chamada HTTP, nenhum SDK de telemetria, nenhuma conta, nenhum envio automático de documentos. O código do app não importa nem usa bibliotecas de rede (`urllib`, `requests`, `socket`, `webbrowser`) e não há nenhum endereço de servidor no código.
+1. **Processamento local.** Sem conta, telemetria ou HTTP. A prévia 0.3 oferece [Connect](connect/GUIA.md) opcional por TLS para compartilhar uma projeção com dispositivos aprovados e receber arquivos em quarentena. O restante desta seção descreve as importações do desktop.
 2. **Acesso apenas ao que o usuário escolhe.** O app lê o arquivo selecionado (ou arrastado) e guarda no banco apenas nome, hash SHA-256, caminho, metadados e os registros importados. **Não copia** o arquivo original para dentro do app nem o modifica ou apaga.
 3. **Minimização de dados.** O cadastro inicial não pede CNPJ, CPF, e-mail, telefone ou qualquer dado pessoal — só nome do negócio e respostas opcionais sobre a operação. O log de auditoria (`audit_log`, tabela local) guarda a ação, referências internas e, para lançamentos, tipo + valor + data (sem descrição nem nome de cliente). Os logs técnicos em arquivo registram apenas eventos como início, encerramento e erros.
 4. **Isolamento por empresa.** Toda tabela de dados tem `business_id`; as consultas filtram por empresa e chaves estrangeiras com `ON DELETE CASCADE` impedem registros órfãos.

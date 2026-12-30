@@ -1,0 +1,25 @@
+{
+  "perfil": "JH Universal Production 1.0.0",
+  "modulos": [
+    "M01",
+    "M02",
+    "M07",
+    "M08",
+    "M09",
+    "M10",
+    "M11"
+  ],
+  "exclusoes": "Sem criação de personagem, cinema, jogos ou produção musical",
+  "confirmado": "Desktop soberano, Android de consulta e envio, sem relay obrigatório",
+  "inferido": "Uma empresa por vínculo é suficiente na prévia",
+  "desconhecido": "Rede do cliente, provedor VPN e fabricantes Android",
+  "preservar": "Banco, motores, versão 0.2.0-alpha, demais produtos e identidade aprovada",
+  "decisoes": [
+    "TLS 1.3 e autenticação P-256 com QR descartável e confirmação física pelo dono",
+    "Projeção de leitura e manifesto de revisões com confirmação após persistência",
+    "Keystore e cofre AES-GCM limitado em vez de réplica SQL do banco",
+    "Interface privada LAN e rota secundária fornecida pelo dono",
+    "Sem compartilhamento ativo após fechar ou trocar de empresa"
+  ],
+  "autoria": "Implementação, documentação e validações automatizadas assistidas pelo Codex. Escopo e critérios definidos pelo proprietário. Aprovação humana pendente."
+}

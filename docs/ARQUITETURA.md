@@ -1,6 +1,6 @@
 # Arquitetura
 
-O JH Bridge é um monólito desktop em camadas: uma única aplicação Python com PySide6 (Qt Widgets), SQLite local e motores de cálculo puros. Não há servidor, HTTP, fila, microserviço nem banco externo.
+O JH Bridge é um monólito desktop em camadas: uma única aplicação Python com PySide6 (Qt Widgets), SQLite local e motores de cálculo puros. A partir da prévia 0.3.0-alpha existe o módulo [Connect](connect/ARQUITETURA_CONNECT.md), desativado inicialmente, com um canal TLS privado e uma caixa de entrada separada. O núcleo continua funcionando offline.
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────┐

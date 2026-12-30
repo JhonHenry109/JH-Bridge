@@ -1,5 +1,9 @@
 # JH Bridge
 
+> **Em validação local · 0.3.0-alpha** — O [Bridge Connect](docs/connect/GUIA.md) permite consultar pelo Android os cálculos do Windows, manter a última sincronização offline e enviar documentos para revisão. A conexão é opcional e vem desligada. Os downloads abaixo continuam referentes à versão anterior.
+
+## Versão pública
+
 **0.2.0-alpha · Windows x64 · Português do Brasil**
 
 Organize as contas de um pequeno negócio, compare meses e simule decisões. O Bridge trabalha no próprio computador, sem conta ou conexão com a internet.
