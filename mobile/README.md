@@ -27,3 +27,15 @@ O conjunto AndroidUiTest usa JUnit 4 e Robolectric 4.18.1 em Windows x64, com AP
 Com JDK 21 e Maven 3.9.16, defina uma pasta de laboratório vazia fora do código. Rode `mvn -B -C -f mobile/tests/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.9.0:copy-dependencies "-DoutputDirectory=CAMINHO_ABSOLUTO_DO_LAB/lib"`. Na raiz do laboratório, disponibilize os JARs [android-all 11](https://repo.maven.apache.org/maven2/org/robolectric/android-all/11-robolectric-6757853/) e [android-all-instrumented 11 i7](https://repo.maven.apache.org/maven2/org/robolectric/android-all-instrumented/11-robolectric-6757853-i7/), mantendo os nomes publicados. O script confere os hashes dos JARs, AARs e classes extraídas. Não edite o inventário para contornar divergências.
 
 Execute `.venv\Scripts\python.exe scripts\check_mobile_ui.py --lab CAMINHO_ABSOLUTO_DO_LAB --android CAMINHO_ANDROID_JAR --zxing CAMINHO_ZXING_JAR`. O ensaio grava somente em sua pasta de laboratório e em diretório temporário. As imagens produzidas ali são renderizações instrumentadas de teste. Não as descreva como fotografias de aparelho.
+
+## Ensaio integrado em um emulador descartável
+
+Use o Android Emulator oficial com AOSP 30, bloqueio de tela sintético já configurado e um perfil novo sem vínculo. A porta 47653 do loopback do PC deve estar livre. Confira os relógios dos dois sistemas. Use apenas um dispositivo virtual criado para esse fim. O teste requer a chave local de desenvolvimento existente e gera um APK separado com o identificador `br.com.jh.bridge.lab`. Não envie esse APK para distribuição.
+
+1. Repita o comando de compilação Android com `--lab`, sem `--bundle` ou `--initialize`, usando `--out dist\avd-lab`. O único arquivo produzido nessa pasta vazia deve ser `JH-Bridge-AVD-lab.apk`.
+2. Confirme o identificador do emulador com `adb devices`. Use apenas o serial do ambiente descartável. Rode `adb -s SERIAL_DO_EMULADOR install dist\avd-lab\JH-Bridge-AVD-lab.apk`.
+3. Com a tela do emulador desbloqueada, rode `.venv\Scripts\python.exe scripts\check_connect_avd.py --art SERIAL_DO_EMULADOR --output NOVA_PASTA_DE_CAPTURAS`. Confirme a credencial no próprio Android quando o sistema a pedir. O script não solicita nem guarda o segredo.
+4. O teste gera uma empresa fictícia no PC e entrega um QR privado ao leitor ZXing do APK de ensaio. A aprovação automática ocorre somente no servidor de teste restrito a loopback. Ele verifica as duas revisões de um lançamento, fecha o serviço, prepara um CSV sintético pelo provedor privado, reabre a conexão, verifica o recibo único e revoga o vínculo.
+5. O resultado esperado inclui cinco telas da demonstração. Mesmo nesse ambiente, não registre nem compartilhe códigos temporários. O aplicativo de ensaio só grava telas quando o período pertence a uma empresa de demonstração. Use um novo emulador descartável para repetir o processo completo.
+
+A leitura do QR usa uma imagem entregue pelo laboratório. O arquivo de ensaio entra pelo provedor privado. Os testes de câmera, escolha manual de documento e VPN real continuam descritos no [roteiro de campo](../docs/connect/RELATORIO_TESTES.md).

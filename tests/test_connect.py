@@ -239,3 +239,91 @@ def test_revisions():
 def test_private():
     assert not private("0.0.0.0") and not private("127.0.0.1")
     assert private("100.64.0.1") and private("10.0.0.1")
+
+
+@pytest.fixture
+def panel(qapp, live, monkeypatch):
+    from types import SimpleNamespace
+    from PySide6.QtWidgets import QDialog, QPushButton
+    from app.ui import connect_dialog
+
+    # Nenhum adaptador da máquina deve participar do ensaio.
+    monkeypatch.setattr(connect_dialog, "QNetworkInterface", SimpleNamespace(allInterfaces=lambda: []))
+    owner = QDialog()
+    owner.business = SimpleNamespace(name="Empresa de ensaio")
+    owner.connect_service = live
+    owner.connect_button = QPushButton(owner)
+    view = connect_dialog.ConnectDialog(owner)
+    view.show()
+    qapp.processEvents()
+    try:
+        yield view
+    finally:
+        view.reject()
+        owner.close()
+
+
+@windows
+def test_panel_approve_and_revoke(panel, live, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    panel.files.setChecked(True)
+    panel.details.setChecked(False)
+    panel.months.setCurrentIndex(0)
+    panel.pair.click()
+    assert not panel.files.isEnabled()
+    assert not panel.visual.pixmap().isNull()
+    key = ec.generate_private_key(ec.SECP256R1())
+    with tls(live) as con:
+        send(con, hello(live, live.invite, key))
+        code = proof(con, key)["code"]
+        panel.refresh()
+        assert panel.yes.isVisible() and code in panel.visual.text()
+        panel.yes.click()
+        linked = receive(con)
+    panel.refresh()
+    assert panel.devices.count() == 1 and panel.files.isEnabled()
+    device = live.devices[linked["device"]]
+    assert device["files"] and not device["details"] and device["months"] == 1
+    assert code not in panel.visual.text()
+    panel.devices.setCurrentRow(0)
+    monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.No)
+    panel.revoke()
+    assert panel.devices.count() == 1
+    monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.Yes)
+    panel.revoke()
+    assert not live.devices and not panel.devices.count()
+
+
+@windows
+def test_panel_close_cancels_pending_code(panel, live):
+    panel.pair.click()
+    key = ec.generate_private_key(ec.SECP256R1())
+    with tls(live) as con:
+        send(con, hello(live, live.invite, key))
+        assert "code" in proof(con, key)
+        panel.reject()
+        assert receive(con)["error"] == "denied"
+    assert not live.devices and not live.invite and not live.pending
+    assert live.running
+
+
+@windows
+def test_panel_inbox_copy(panel, live, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QFileDialog
+    pair = paired(live)
+    data = b"data;valor\n2026-11-10;12\n"
+    msg = dict(name="Exemplo.csv", content=base64.b64encode(data).decode(),
+               sha=digest(data), id="e"*32)
+    query(live, pair, msg, True)
+    panel.refresh()
+    assert panel.inbox.count() == 1
+    assert panel.inbox.item(0).text().startswith(msg["name"])
+    panel.inbox.setCurrentRow(0)
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *args: "")
+    panel.finish(True)
+    assert panel.inbox.count() == 1
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *args: str(tmp_path))
+    panel.finish(True)
+    assert (tmp_path / msg["name"]).read_bytes() == data
+    assert panel.inbox.count() == 0
+    assert live.inbox.statuses(live.scope, pair[1])[msg["id"]] == "saved"

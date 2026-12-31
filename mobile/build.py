@@ -60,20 +60,33 @@ def package(tmp):
     out.mkdir(exist_ok=True, parents=True)
     classes = tmp / "classes"
     classes.mkdir()
+    sources = sorted((ROOT / "src").rglob("*.java"))
+    if opts.lab:
+        sources.append(ROOT / "tests" / "ConnectLab.java")
     run("javac", "-source", "11", "-target", "11", "-encoding", "UTF-8", "-g:none",
         "-classpath", os.pathsep.join(map(str, [android, zxing])), "-d", classes,
-        *sorted((ROOT / "src").rglob("*.java")))
+        *sources)
     run("jar", "cf", tmp / "bridge.jar", "-C", classes, ".")
     run("java", "-cp", bt / "lib/d8.jar", "com.android.tools.r8.D8", "--release",
         "--lib", android, "--min-api", "30", "--output", tmp, tmp / "bridge.jar", zxing)
     run(bt / "aapt2.exe", "compile", "--dir", ROOT / "res", "-o", tmp / "res.zip")
-    for dev in [True, False]:
+    for dev in ([True] if opts.lab else [True, False]):
         name = f"JH-Bridge-v{__version__}-Android" + ("-dev" if dev else "")
         manifest = (ROOT / "AndroidManifest.xml").read_text(encoding="utf8")
         if dev:
             manifest = manifest.replace('debuggable="false"', 'debuggable="true"').replace(
                 'package="br.com.jh.bridge"', 'package="br.com.jh.bridge.dev"').replace(
                 'android:name=".', 'android:name="br.com.jh.bridge.').replace("Bridge Mobile", "Bridge Teste")
+        if opts.lab:
+            if not dev:
+                raise RuntimeError("O laboratório nunca usa assinatura de distribuição")
+            name = "JH-Bridge-AVD-lab"
+            manifest = manifest.replace("br.com.jh.bridge.dev", "br.com.jh.bridge.lab").replace(
+                "Bridge Teste", "Bridge Laboratório").replace(
+                "</application>", '<provider android:name="br.com.jh.bridge.ConnectLab$Sample" '
+                'android:authorities="br.com.jh.bridge.lab.sample" android:exported="false"/></application>').replace(
+                "</manifest>", '<instrumentation android:name="br.com.jh.bridge.ConnectLab" '
+                'android:targetPackage="br.com.jh.bridge.lab"/></manifest>')
         mf = tmp / "AndroidManifest.xml"
         mf.write_text(manifest, encoding="utf8")
         link = [bt / "aapt2.exe", "link", "-I", android, "-A", ROOT / "assets", "--manifest", mf, tmp / "res.zip"]
@@ -115,6 +128,9 @@ if __name__ == "__main__":
     for flag in ("tools", "android", "zxing", "out", "bundle"):
         parser.add_argument("--" + flag, type=Path, required=flag != "bundle")
     parser.add_argument("--initialize", action="store_true")
+    parser.add_argument("--lab", action="store_true", help="Gera exclusivamente a instrumentação de emulador")
     opts = parser.parse_args()
+    if opts.lab and (opts.bundle or opts.initialize):
+        parser.error("Use --lab com uma identidade de desenvolvimento existente, sem --bundle ou --initialize")
     with tempfile.TemporaryDirectory() as temp:
         package(Path(temp))
