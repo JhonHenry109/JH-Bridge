@@ -13,9 +13,9 @@ import com.google.zxing.common.HybridBinarizer;
 public final class Interop {
     static final BufferedReader input=new BufferedReader(new InputStreamReader(System.in));
     static InetSocketAddress endpoint;
-    static Channel open(JSONObject route)throws Exception{return new Channel(route,false,endpoint);}
+    static Channel open(JSONObject route)throws Exception{return endpoint==null ? Channel.open(route) : new Channel(route,false,endpoint);}
     public static void main(String[] argv)throws Exception{
-        endpoint=new InetSocketAddress("127.0.0.1",Integer.parseInt(argv[0]));
+        if(!"virtual".equals(argv[0])) endpoint=new InetSocketAddress("127.0.0.1",Integer.parseInt(argv[0]));
         System.out.println("ready");
         byte[] img=Base64.getDecoder().decode(input.readLine());
         int w=(int)Math.sqrt(img.length);
@@ -28,27 +28,41 @@ public final class Interop {
         KeyPairGenerator gen=KeyPairGenerator.getInstance("EC");
         gen.initialize(256);
         KeyPair key=gen.generateKeyPair();
+        String local;
         try(Channel c=open(route)){
+            local=c.socket.getLocalAddress().getHostAddress();
             System.out.println(c.authenticate("pair",route,key).getString("code"));
             route.remove("token");
             route.put("device",c.receive().getString("device"));
         }
         JSONObject cache=new JSONObject();
         for(int i=0;i<3;i++){
-            try(Channel c=open(route)){
+            JSONObject path=route;
+            boolean fallback=endpoint==null && i==1;
+            if(fallback){
+                // O alvo primário é o próprio AVD, onde não existe servidor.
+                // A segunda rota continua no loopback do PC. Não inicia VPN.
+                if(local.startsWith("::ffff:"))local=local.substring(7);
+                if(!Channel.address(local))throw new AssertionError("local");
+                path=new JSONObject(route.toString()).put("lan",local).put("vpn",route.getString("lan"));
+            }
+            try(Channel c=open(path)){
+                if(c.remote!=fallback)throw new AssertionError("route");
                 c.authenticate("sync",route,key);
                 c.send(new JSONObject().put("cursor",cache.optString("cursor")));
                 JSONObject delta=c.receive();
+                JSONObject previous=cache;
+                cache=Snapshot.apply(previous,delta);
+                c.send(new JSONObject().put("ack",cache.getString("cursor")));
+                if(!c.receive().getBoolean("ok"))throw new AssertionError("ack");
+                // O ensaio negativo é uma operação adicional fora do caminho do ACK.
                 JSONObject bad=new JSONObject(delta.toString()).put("cursor","broken");
-                try{Snapshot.apply(cache,bad);throw new AssertionError("corruption");}
+                try{Snapshot.apply(previous,bad);throw new AssertionError("corruption");}
                 catch(SecurityException expected){}
-                cache=Snapshot.apply(cache,delta);
                 JSONObject data=Snapshot.parse(cache.getJSONObject("raw"));
                 if(data.getJSONObject("finance").getLong("resultado_cents")!=(i==0?40000:40001))
                     throw new AssertionError("finance");
                 if(i==2 && delta.getJSONObject("put").length()!=0)throw new AssertionError("extra");
-                c.send(new JSONObject().put("ack",cache.getString("cursor")));
-                if(!c.receive().getBoolean("ok"))throw new AssertionError("ack");
                 System.out.println("ok "+delta.getJSONObject("put").length());
                 input.readLine();
             }

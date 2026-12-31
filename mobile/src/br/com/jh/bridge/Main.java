@@ -152,6 +152,8 @@ public final class Main extends Activity {
                     stopped?"Acesso recusado ou convite expirado":"Computador ocupado";
         }else if(e instanceof SSLException || e instanceof SecurityException || e instanceof java.security.GeneralSecurityException){
             status="Erro de segurança · confira o computador e a data";stopped=true;
+        }else if(e instanceof Vault.StorageException){
+            status="Falha ao salvar no celular · confira o espaço disponível";stopped=true;
         }else if(e instanceof IOException){
             status=getSystemService(ConnectivityManager.class).getActiveNetwork()==null?"Offline":"Computador indisponível";
         }else status="Erro de comunicação · verifique a versão";

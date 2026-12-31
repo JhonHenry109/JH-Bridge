@@ -22,7 +22,10 @@ parser.add_argument("jsonjar", type=Path)
 parser.add_argument("--art", help="Serial de emulador Android descartável")
 parser.add_argument("--android", type=Path)
 parser.add_argument("--d8", type=Path)
+parser.add_argument("--virtual-lan", action="store_true", help="Use a rede do AVD e o endereço de loopback do host")
 args = parser.parse_args()
+if args.virtual_lan and not args.art:
+    parser.error("A rede virtual é exclusiva de --art")
 if args.art:
     if not args.art.startswith("emulator-") or not args.android or not args.d8:
         parser.error("Selecione um emulador, android.jar e d8.jar")
@@ -44,14 +47,17 @@ with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(adb + ["push",str(dex),remote],check=True)
     svc = AppService(Database(Path(tmp)/"test.db"))
     hub = Connect(svc, seed_demo(svc)["business_id"])
-    hub.start("127.0.0.1", port=0, testing=True)
+    hub.start("127.0.0.1", port=47653 if args.virtual_lan else 0, testing=True)
     reverse = None
     try:
         cmd = ["java","-cp",lib,"br.com.jh.bridge.Interop",str(hub.port)]
         if args.art:
-            port = subprocess.check_output(adb + ["reverse","tcp:0","tcp:"+str(hub.port)]).strip().decode()
-            assert port.isdecimal()
-            reverse = "tcp:" + port
+            if args.virtual_lan:
+                port = "virtual"
+            else:
+                port = subprocess.check_output(adb + ["reverse","tcp:0","tcp:"+str(hub.port)]).strip().decode()
+                assert port.isdecimal()
+                reverse = "tcp:" + port
             cmd = adb + ["shell","-T","dalvikvm","-cp",remote,"br.com.jh.bridge.Interop",port]
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
         try:
@@ -64,6 +70,7 @@ with tempfile.TemporaryDirectory() as tmp:
             for n in range(3):
                 reply = proc.stdout.readline().strip()
                 assert reply.startswith("ok ")
+                assert int(reply[3:]) == (79, 5, 0)[n]
                 print("Blocos recebidos", reply[3:])
                 if n == 0:
                     with svc.db.transaction():
@@ -77,6 +84,8 @@ with tempfile.TemporaryDirectory() as tmp:
             hub.revoke(next(iter(hub.devices)))
             print("next",file=proc.stdin,flush=True)
             assert proc.stdout.readline().strip() == "OK" and proc.wait(timeout=45) == 0
+            if args.virtual_lan:
+                print("Rede virtual AVD / segunda rota simulada / retorno à primeira rota OK")
             print("QR / TLS / assinatura / delta / integridade / revogação OK")
         finally:
             if proc.poll() is None:

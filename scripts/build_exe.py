@@ -129,7 +129,9 @@ def main():
         raise SystemExit("JH-Bridge.exe não foi gerado.")
 
     # documentação básica e licenças dentro da distribuição
-    shutil.copy2(ROOT / "README.md", app_dir / "README.md")
+    for guide in ("README.md", "CHANGELOG.md", "mobile/README.md"):
+        (app_dir / guide).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / guide, app_dir / guide)
     (app_dir / "docs").mkdir(exist_ok=True)
     for doc in [*(ROOT / "docs").glob("*.md"), ROOT / "docs/jh-bridge.png", ROOT / "docs/leitura-foto.png"]:
         shutil.copy2(doc, app_dir / "docs" / doc.name)

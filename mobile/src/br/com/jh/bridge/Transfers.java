@@ -56,16 +56,20 @@ final class Transfers {
 
     void reconcile(JSONObject receipts) throws Exception {
         JSONObject q=vault.get("queue");
+        List<String> confirmed=new ArrayList<>();
         for(Iterator<String> it=q.keys();it.hasNext();){
             String id=it.next();
             JSONObject j=q.getJSONObject(id);
             String status=receipts.optString(j.optString("receipt",id),"");
             if(!status.isEmpty()){
                 j.put("state",status);
-                vault.file(id).delete();
+                confirmed.add(id);
             }
         }
-        vault.put("queue",q);
+        if(!confirmed.isEmpty()){
+            vault.put("queue",q);
+            for(String id:confirmed)vault.file(id).delete();
+        }
     }
 
     boolean sendOne(JSONObject route) throws Exception {

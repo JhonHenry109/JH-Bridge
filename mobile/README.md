@@ -1,6 +1,6 @@
 # JH Bridge Mobile
 
-Prévia Android nativa. O programa distribuível usa br.com.jh.bridge, versionCode 3001, versionName 0.3.0-alpha, minSdk 30 e targetSdk 36. A variante de desenvolvimento é br.com.jh.bridge.dev, tem chave independente e permite depuração. Não use dados pessoais na variante de teste.
+Prévia Android nativa. O programa distribuível usa br.com.jh.bridge, versionCode 3002, versionName 0.3.0-alpha, minSdk 30 e targetSdk 36. A variante de desenvolvimento é br.com.jh.bridge.dev, tem chave independente e permite depuração. Não use dados pessoais na variante de teste.
 
 ## Compilar
 
@@ -17,3 +17,13 @@ O fluxo executa javac, D8, AAPT2, zipalign e [apksigner verify](https://develope
 Para repetir a verificação JVM, coloque java e javac do JDK no PATH e execute `.venv\Scripts\python.exe scripts\check_connect_java.py core-3.5.4.jar json-20250517.jar`. [org.json 20250517](https://repo.maven.apache.org/maven2/org/json/json/20250517/) é usado somente no ensaio em computador. O Android já oferece org.json. O teste usa um QR sintético em memória e a pilha TLS real, com destino de teste em loopback. Não substitui câmera, autenticação nem execução do aplicativo em telefone.
 
 Para o teste em ART, inicie um emulador descartável, acrescente `--art SERIAL_DO_EMULADOR --android CAMINHO_ANDROID_JAR --d8 CAMINHO_D8_JAR` ao comando de interoperação. O cliente de ensaio é compilado para DEX e executado em ART. Um redirecionamento ADB temporário conecta o emulador ao loopback do PC. O teste usa a luminância do QR real, sem fotografá-lo. A chave de teste é efêmera. O JAR de teste permanece no AVD descartável. Não confundir esse ensaio com instalação do APK ou validação por Wi-Fi.
+
+Após o sistema do emulador Android oficial iniciar, a opção adicional `--virtual-lan` usa a rede virtual do AVD e o [endereço especial de acesso ao PC](https://developer.android.com/studio/run/emulator-networking). O PC precisa da porta 47653 livre no loopback. O ensaio usa o ADB para iniciar o cliente de teste, sem redirecionar as conexões. Na segunda consulta, configura o endereço do próprio emulador como rota indisponível e o PC como alternativa. Na terceira, volta ao caminho normal. Esse ensaio isola a lógica de escolha de rota. A VPN real ainda exige o procedimento T05.
+
+## Ensaios de tela e persistência
+
+O conjunto AndroidUiTest usa JUnit 4 e Robolectric 4.18.1 em Windows x64, com API 30, renderização nativa e três tamanhos em dp. O teste lê uma projeção real do banco de demonstração. Um provedor transitório de teste mantém a chave na memória da JVM. A criptografia dos arquivos, as gravações, a leitura, a fila e os componentes de interface são os mesmos do código Android. O teste não certifica a implementação física do Keystore, sensores nem biometria. O código em mobile/tests não entra nos APKs.
+
+Com JDK 21 e Maven 3.9.16, defina uma pasta de laboratório vazia fora do código. Rode `mvn -B -C -f mobile/tests/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.9.0:copy-dependencies "-DoutputDirectory=CAMINHO_ABSOLUTO_DO_LAB/lib"`. Na raiz do laboratório, disponibilize os JARs [android-all 11](https://repo.maven.apache.org/maven2/org/robolectric/android-all/11-robolectric-6757853/) e [android-all-instrumented 11 i7](https://repo.maven.apache.org/maven2/org/robolectric/android-all-instrumented/11-robolectric-6757853-i7/), mantendo os nomes publicados. O script confere os hashes dos JARs, AARs e classes extraídas. Não edite o inventário para contornar divergências.
+
+Execute `.venv\Scripts\python.exe scripts\check_mobile_ui.py --lab CAMINHO_ABSOLUTO_DO_LAB --android CAMINHO_ANDROID_JAR --zxing CAMINHO_ZXING_JAR`. O ensaio grava somente em sua pasta de laboratório e em diretório temporário. As imagens produzidas ali são renderizações instrumentadas de teste. Não as descreva como fotografias de aparelho.

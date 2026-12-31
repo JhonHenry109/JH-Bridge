@@ -5,6 +5,8 @@ import android.security.keystore.*;
 import android.util.AtomicFile;
 import java.io.*;
 import java.security.*;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import javax.crypto.*;
 import javax.crypto.spec.*;
 import java.security.spec.ECGenParameterSpec;
@@ -30,10 +32,26 @@ final class Vault {
         if(!name.matches("[a-z0-9]{1,40}")) throw new SecurityException();
         return new AtomicFile(new File(folder,name));
     }
-    static void save(AtomicFile file,byte[] data) throws IOException {
-        FileOutputStream out=file.startWrite();
-        try {out.write(data);out.getFD().sync();file.finishWrite(out);}
-        catch(IOException e){file.failWrite(out);throw e;}
+    static final class StorageException extends IOException {
+        StorageException(IOException cause){super(cause);}
+    }
+    static void save(AtomicFile file,byte[] data) throws StorageException {
+        // finishWrite de AtomicFile pode apenas registrar falha de rename.
+        // O ACK exige um erro observável e a cópia anterior deve sobreviver.
+        File base=file.getBaseFile();
+        File staging=new File(base.getParentFile(),base.getName()+".writing");
+        try {
+            try(FileOutputStream out=new FileOutputStream(staging)){
+                out.write(data);
+                out.getFD().sync();
+            }
+            Files.move(staging.toPath(),base.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+        } catch(IOException e) {
+            throw new StorageException(e);
+        } finally {
+            if(staging.isFile())staging.delete();
+        }
     }
     static byte[] seal(Cipher c,byte[] data) throws Exception {
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
