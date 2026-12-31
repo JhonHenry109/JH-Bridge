@@ -2,7 +2,7 @@
 
 Ambiente Windows com dados fictícios. Não selecione um banco de produção para os ensaios. Use um diretório vazio e dedicado em JHBRIDGE_DATA_DIR. As capturas de telefone devem excluir informações sensíveis.
 
-1. Rode `.venv\Scripts\python.exe -m pytest -q`. Antes do Connect foram 126 testes. As duas execuções integradas passaram nos mesmos 146 casos em 50,49 s e 75,41 s. O conjunto inclui vínculos, interrupção, revogação, reinício, alterações, exclusão, testes financeiros, isolamento e formatos de entrada. O teste de reconexão imediata revelou concorrência com a liberação do slot após perda de confirmação. Foi incluída espera limitada e o ensaio passou.
+1. Rode `.venv\Scripts\python.exe -m pytest -q`. Antes do Connect foram 126 testes. As duas execuções intermediárias passaram nos mesmos 146 casos em 50,49 s e 75,41 s. Com os três testes de janela, a execução final passou nos 149 casos em 66,82 s. Os 12 testes Android são contabilizados à parte. O conjunto inclui vínculos, interrupção, revogação, reinício, alterações, exclusão, testes financeiros, isolamento e formatos de entrada. O teste de reconexão imediata revelou concorrência com a liberação do slot após perda de confirmação. Foi incluída espera limitada e o ensaio passou.
 2. Repita a [interoperação com Java](../../mobile/README.md). Na empresa fictícia, o QR gerado pelo Windows foi lido pelo ZXing, houve 79 blocos na leitura integral, 5 após alterar um centavo e 0 sem mudanças. O cliente recusou o certificado divergente, o cursor corrompido e o dispositivo revogado. O mesmo cliente passou também no Android Runtime (ART) em AOSP API 30. Um túnel ADB temporário de laboratório ligou o emulador ao loopback do PC. Nos dois ambientes, duas transmissões do mesmo CSV sintético deixaram um único item na caixa. O ensaio usa a luminância do QR real gerado pelo computador e chaves efêmeras. Ele não avalia hardware, câmera, autenticação local, tela ou uma rede Wi-Fi física.
 3. Rode `.venv\Scripts\python.exe scripts\build_exe.py` e repita com `--onefile`. Compare a assinatura e os hashes. Extraia o ZIP em pasta separada da instalação. Verifique abertura, fechamento, validação e integridade. Ambos os formatos abriram e encerraram com 126 lançamentos sintéticos preservados, em processo sem PATH do Python. O esquema 2 foi mantido.
 4. Siga [a compilação Android](../../mobile/README.md). Confira a assinatura e compare o certificado das duas builds de mesma variante. Não instale a variante de desenvolvimento por cima da distribuição.
@@ -14,6 +14,22 @@ Ambiente Windows com dados fictícios. Não selecione um banco de produção par
 10. Com o serviço de teste encerrado e a porta local sem escuta, foi iniciado outro processo do aplicativo de ensaio. A primeira verificação leu o estado antes de a interface terminar a abertura do cofre. O teste foi corrigido para aguardar o processamento na interface. Após nova autenticação pelo Android, apareceram a mesma empresa, valores, horário anterior, aviso de cópia local e indicação de indisponibilidade. Nenhuma mudança no APK de distribuição foi necessária para esse ajuste.
 11. No desktop, três ensaios adicionais exercitam os controles da janela de conexão com TLS em loopback. Incluem permissões de consulta, autorização, cancelamento do diálogo, recusa de revogação e revogação confirmada, cancelamento da escolha de pasta, salvamento e atualização do recibo. O seletor de pasta e as respostas da caixa de confirmação são controlados pelo teste. Execute `.venv\Scripts\python.exe -m pytest tests/test_connect.py -q -k panel`.
 12. Para repetir o percurso conectado pelo Android, siga o [ensaio em emulador descartável](../../mobile/README.md#ensaio-integrado-em-um-emulador-descartável). A leitura do QR, o provedor de teste e a conferência automática dos dígitos não exercitam a câmera física ou o seletor de um fabricante.
+
+## Integração confirmada no emulador
+
+Em 31 de dezembro de 2026, a distribuição 3002 continuou instalada após reiniciar o Android 11 virtual. O SHA-256 do APK instalado coincidiu com o da distribuição local. Para observar a tela, foi usada uma variante separada de desenvolvimento. O bloqueio do Android e a verificação TLS continuaram ativos. A comunicação foi limitada ao PC de demonstração em loopback e ao AVD.
+
+O ensaio mais recente autorizou somente o resumo de um mês e o envio de documentos. A interface indicou conexão pela rede local. O PC registrou o recibo da primeira leitura. O teste acrescentou um centavo a uma venda de novembro e verificou o novo resultado no Android e o avanço da revisão no Windows. Foram necessárias três tentativas de atualização no emulador lento. Não há medição equivalente em telefone físico.
+
+| [Antes da alteração](imagens/conectado.png) | [Depois da alteração](imagens/atualizado.png) | [Reabertura sem o serviço](imagens/offline.png) |
+|---|---|---|
+| <img src="imagens/conectado.png" width="220" alt="Resultado de R$ 400,00 conectado"> | <img src="imagens/atualizado.png" width="220" alt="Novo resultado de R$ 400,01"> | <img src="imagens/offline.png" width="220" alt="Cópia anterior em outra sessão, sem acesso ao PC"> |
+
+A captura de reabertura corresponde à sessão anterior de três meses. Ela recuperou R$ 400,00. Na sessão de um mês, o serviço do Windows foi interrompido depois da atualização. Um provedor Android privado ofereceu o arquivo fictício Ensaio.csv à fila do aplicativo. O teste confirmou que a caixa estava vazia enquanto o PC estava indisponível. Após a reconexão havia um item na caixa, o arquivo pendente foi removido do cofre depois da persistência do recibo e a interface passou a indicar recebimento. A revogação no PC impediu nova consulta, mantendo o aviso de cópia local no Android.
+
+| [Pendente](imagens/pendente.png) | [Recebido](imagens/recebido.png) | [Revogado](imagens/revogado.png) |
+|---|---|---|
+| <img src="imagens/pendente.png" width="220" alt="CSV aguardando conexão"> | <img src="imagens/recebido.png" width="220" alt="Recibo antes do processamento"> | <img src="imagens/revogado.png" width="220" alt="Dispositivo revogado com cópia local"> |
 
 ## Roteiro de campo
 

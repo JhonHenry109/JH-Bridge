@@ -2,6 +2,8 @@
 
 > **Em validação local · 0.3.0-alpha** — O [Bridge Connect](docs/connect/GUIA.md) permite consultar pelo Android os cálculos do Windows, manter a última sincronização offline e enviar documentos para revisão. A conexão é opcional e vem desligada. Os downloads abaixo continuam referentes à versão anterior.
 
+[Resultados e capturas do Android 11 emulado](docs/connect/RELATORIO_TESTES.md#integração-confirmada-no-emulador) · [Como repetir os testes](mobile/README.md) · [Limites da prévia](docs/connect/RELATORIO_COMPATIBILIDADE.md)
+
 ## Versão pública
 
 **0.2.0-alpha · Windows x64 · Português do Brasil**
