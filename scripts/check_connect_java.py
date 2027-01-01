@@ -77,9 +77,15 @@ with tempfile.TemporaryDirectory() as tmp:
                         svc.db.execute("UPDATE financial_entries SET amount_cents=amount_cents+1 WHERE id="
                                        "(SELECT min(id) FROM financial_entries WHERE entry_type='venda' "
                                        "AND entry_date LIKE '2026-11-%')")
+                if n == 2:
+                    home = hub.scope
+                    hub.switch_business(svc.create_business({"name": "Loja de ensaio"}).id)
+                    hub.permissions(next(iter(hub.devices)), [hub.scope], True, True)
                 print("next",file=proc.stdin,flush=True)
+            assert proc.stdout.readline().strip() == "selection"
+            print("Outubro, outra empresa e retorno a novembro no mesmo vínculo OK")
             assert proc.stdout.readline().strip()=="receipt"
-            assert len(hub.inbox.pending(hub.scope))==1
+            assert len(hub.inbox.pending(home)) == 1 and not hub.inbox.pending(hub.scope)
             print("Dois envios, um recibo na caixa")
             hub.revoke(next(iter(hub.devices)))
             print("next",file=proc.stdin,flush=True)

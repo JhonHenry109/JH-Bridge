@@ -93,6 +93,12 @@ class MainWindow(QMainWindow):
             QShortcut(QKeySequence(f"Ctrl+{i}"), self, activated=lambda n=name: self.navigate(n))
 
         self._init_state()
+        if self.business:
+            try:
+                from app.ui.connect_dialog import resume_connect
+                resume_connect(self)
+            except Exception:
+                self.show_toast("Abra Conectar celular para conferir a rede salva.")
 
     # ------------------------------------------------------------------ cabeçalho / rodapé
     def _build_header(self):
@@ -233,7 +239,11 @@ class MainWindow(QMainWindow):
 
     def _select_business(self, b, navigate_to: str = "Meu negócio"):
         if self.connect_service and self.connect_service.bid != b.id:
-            self.stop_connect()
+            try:
+                self.connect_service.switch_business(b.id)
+            except Exception:
+                self.stop_connect()
+                self.show_toast("Confira as permissões do Connect antes de continuar.")
         self.business = b
         ly, lm = self.service.latest_data_month(b.id)
         self.year, self.month = ly, lm
@@ -421,6 +431,7 @@ class MainWindow(QMainWindow):
         try:
             from app.ui.connect_dialog import ConnectDialog
             dlg = ConnectDialog(self)
+            dlg.quick_connect()
             dlg.exec()
             dlg.deleteLater()
         except Exception:

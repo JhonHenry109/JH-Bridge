@@ -1,20 +1,24 @@
 # JH Bridge
 
-> **Em validação local · 0.3.0-alpha** — O [Bridge Connect](docs/connect/GUIA.md) permite consultar pelo Android os cálculos do Windows, manter a última sincronização offline e enviar documentos para revisão. A conexão é opcional e vem desligada. Os downloads abaixo continuam referentes à versão anterior.
+**Prévia 0.3.1-alpha · Windows x64 e Android 11 ou superior**
 
-[Resultados e capturas do Android 11 emulado](docs/connect/RELATORIO_TESTES.md#integração-confirmada-no-emulador) · [Como repetir os testes](mobile/README.md) · [Limites da prévia](docs/connect/RELATORIO_COMPATIBILIDADE.md)
+O Windows organiza os lançamentos e calcula os indicadores. No Android, escolha o negócio e o mês, consulte o último painel offline e envie documentos para revisão no computador. Use uma empresa de demonstração para testar esta prévia.
 
-## Versão pública
+**[Windows portátil](https://github.com/JhonHenry109/JH-Bridge/releases/download/v0.3.1-alpha/JH-Bridge-v0.3.1-alpha-Windows-x64.zip)** · [EXE independente](https://github.com/JhonHenry109/JH-Bridge/releases/download/v0.3.1-alpha/JH-Bridge-Windows-x64.exe) · **[Android APK](https://github.com/JhonHenry109/JH-Bridge/releases/download/v0.3.1-alpha/JH-Bridge-v0.3.1-alpha-Android.apk)** · [Notas e SHA-256](https://github.com/JhonHenry109/JH-Bridge/releases/tag/v0.3.1-alpha)
 
-**0.2.0-alpha · Windows x64 · Português do Brasil**
+O APK 3003 usa a chave da versão anterior. Os executáveis Windows ainda não têm assinatura Authenticode. Respeite os avisos do sistema. Faça backup antes de atualizar.
 
-Organize as contas de um pequeno negócio, compare meses e simule decisões. O Bridge trabalha no próprio computador, sem conta ou conexão com a internet.
+## Conectar o celular
 
-**[Baixar para Windows x64 (EXE)](https://github.com/JhonHenry109/JH-Bridge/releases/download/v0.2.0-alpha/JH-Bridge-Windows-x64.exe)** · [ZIP portátil](https://github.com/JhonHenry109/JH-Bridge/releases/download/v0.2.0-alpha/JH-Bridge-v0.2.0-alpha-Windows-x64.zip) · [Notas da versão e SHA-256](https://github.com/JhonHenry109/JH-Bridge/releases/tag/v0.2.0-alpha)
+1. Na mesma rede privada, clique em **Conectar celular** no PC. Escolha quais negócios deseja compartilhar, leia o QR no celular e confira os seis dígitos antes de autorizar.
+2. Abra o aplicativo nos dois aparelhos nos próximos usos. A troca de empresa no PC preserva a conexão. Para vínculos antigos, abra **Celulares → Permissões** para liberar meses, outros negócios ou documentos. Toque em **Atualizar** no Android.
+3. No celular, toque no negócio ou no mês para mudar a análise. Em **Arquivos**, confira o destino antes de escolher o documento. O Windows recebe os arquivos em uma caixa separada para revisão. O modo **Longe** exige VPN privada já configurada.
+
+[Guia do Connect](docs/connect/GUIA.md) · [Arquitetura](docs/connect/ARQUITETURA_CONNECT.md) · [Testes no emulador](docs/connect/RELATORIO_TESTES.md) · [Como repetir os testes](mobile/README.md) · [Histórico de versões](https://github.com/JhonHenry109/JH-Bridge/releases)
 
 ![Painel com os indicadores do Mercado Oliveira, empresa fictícia](docs/jh-bridge.png)
 
-## Novidades da versão 0.2.0-alpha
+## Painel no Windows
 
 O painel reúne os indicadores e gráficos do mês. A seleção de empresa e período fica acima da navegação. A abertura, as transições e os gráficos têm animações que você pode reduzir em **Configurações**.
 
@@ -88,7 +92,7 @@ Tudo fica em `%LOCALAPPDATA%\JHBridge` (Windows): banco `jhbridge.db`, backups, 
 .venv\Scripts\python.exe scripts\build_exe.py --onefile  # EXE único e SHA-256
 ```
 
-A suíte cobre os motores financeiros, a importação, o isolamento entre empresas e a interface. Os dois últimos comandos geram os pacotes em `dist/0.2.0-alpha`. Use `--output PASTA` para separar as versões.
+A suíte cobre os motores financeiros, a importação, o isolamento entre empresas e a interface. Os dois últimos comandos geram os pacotes em `dist/0.3.1-alpha`. Use `--output PASTA` para separar as versões.
 
 ## Estrutura do projeto
 

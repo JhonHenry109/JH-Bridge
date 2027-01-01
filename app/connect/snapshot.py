@@ -15,11 +15,11 @@ def only(data, keys):
     return {k: data.get(k) for k in keys.split()}
 
 
-def project(svc, bid, scope, months, details):
+def project(svc, bid, scope, months, details, period=None):
     with svc.db.transaction():
         if svc.get_setting(f"connect.{bid}") != scope or not svc.businesses.get(bid):
             raise PermissionError()
-        y, m = svc.latest_data_month(bid)
+        y, m = period or svc.latest_data_month(bid)
         result = svc.recommendations(bid, y, m)
         a = result["analysis"]
         blocks = {

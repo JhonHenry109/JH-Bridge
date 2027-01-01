@@ -30,6 +30,10 @@ def sample(output, folder):
         hub = Connect(svc, seed_demo(svc)["business_id"])
         state = project(svc, hub.bid, hub.scope, 3, True)
         state["receipts"] = {}
+        state["selection"] = dict(scope=hub.scope, period="", periods=["2026-11", "2026-10"],
+                                  choices=[dict(id=hub.scope, name=state["company"]["name"]),
+                                           dict(id="b"*32, name="Loja de ensaio")],
+                                  files=True, vpn="")
         if not state["company"]["demo"] or state["finance"]["resultado_cents"] != 40000:
             raise ValueError("A demonstração não corresponde à referência")
         (output / "snapshot.json").write_bytes(encode(sync(state, "", None)[0]))

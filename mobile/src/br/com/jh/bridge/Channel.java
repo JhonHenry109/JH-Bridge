@@ -83,15 +83,20 @@ final class Channel implements AutoCloseable {
         } catch(Exception e) {socket.close();throw e;}
     }
     static Channel open(JSONObject route) throws Exception {
+        String mode=route.optString("mode","auto");
+        if("far".equals(mode)){
+            if(!address(route.optString("vpn")))throw new Refused("noVPN");
+            return new Channel(route,true);
+        }
         try {return new Channel(route,false);}
         catch(SSLException e){throw e;}
         catch(IOException e){
-            if(route.optString("vpn").isEmpty()) throw e;
+            if("near".equals(mode) || route.optString("vpn").isEmpty()) throw e;
             return new Channel(route,true);
         }
     }
     void send(JSONObject j) throws Exception {
-        byte[] data=j.toString().getBytes(UTF_8);
+        byte[] data=j.toString().replace("\\/","/").getBytes(UTF_8);
         if(data.length>5650000)throw new IOException();
         out.writeInt(data.length);
         out.write(data);
@@ -120,7 +125,7 @@ final class Channel implements AutoCloseable {
         send(new JSONObject().put("signature",Base64.getEncoder().encodeToString(s.sign())));
         JSONObject reply=receive();
         if(!op.equals("pair") && !reply.optBoolean("ok")) throw new SecurityException();
-        socket.setSoTimeout(op.equals("pair")?125000:35000);
+        socket.setSoTimeout(op.equals("pair")?125000:op.equals("upload")?65000:35000);
         return reply;
     }
     public void close() throws IOException {socket.close();}

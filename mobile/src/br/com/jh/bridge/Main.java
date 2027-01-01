@@ -41,8 +41,64 @@ public final class Main extends Activity {
     String status="Não configurado";
     CancellationSignal signal;
 
+    boolean firstStart;
+    final class Intro extends View {
+        final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        final android.graphics.Path arc=new android.graphics.Path();
+        final ValueAnimator timeline=ValueAnimator.ofFloat(0,1);
+        final int session=epoch;
+        float time;
+        boolean ended;
+        Intro(){
+            super(Main.this);
+            setBackgroundColor(GREEN);
+            setContentDescription("JH Bridge. Toque para pular a abertura.");
+            setOnClickListener(v->complete());
+            timeline.setDuration(1350);
+            timeline.setInterpolator(new android.view.animation.LinearInterpolator());
+            timeline.addUpdateListener(a->{
+                time=(float)a.getAnimatedValue();invalidate();
+                if(time>=1)complete();
+            });
+        }
+        void complete(){
+            if(ended)return;
+            ended=true;timeline.cancel();
+            if(active && session==epoch && !vault.open()){locked();unlock();}
+        }
+        protected void onDetachedFromWindow(){timeline.cancel();super.onDetachedFromWindow();}
+        float ease(float start,float end){
+            float t=Math.max(0,Math.min(1,(time-start)/(end-start)));
+            return t*t*(3-2*t);
+        }
+        protected void onDraw(android.graphics.Canvas c){
+            c.translate(getWidth()/2f,getHeight()/2f);
+            float unit=Math.min(getResources().getDisplayMetrics().density,Math.min(getWidth()/292f,getHeight()/224f));
+            c.scale(unit,unit);
+            c.translate(0,-26-6*ease(.75f,1));
+            paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            paint.setStrokeWidth(4);paint.setColor(PAPER);
+            float span=57*ease(0,.28f), rise=18*ease(.14f,.34f);
+            c.drawLine(-span,0,span,0,paint);
+            for(int x:new int[]{-41,41})c.drawLine(x,0,x,rise,paint);
+            float t=ease(.17f,.57f);
+            arc.reset();arc.moveTo(-41,0);
+            arc.quadTo(-41+41*t,-72*t,-41+82*t,-144*t*(1-t));
+            paint.setStyle(android.graphics.Paint.Style.STROKE);c.drawPath(arc,paint);
+            paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(0xfff1c073);
+            c.drawCircle(0,-55+19*ease(.22f,.58f),7*ease(.32f,.53f),paint);
+            paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+            float a=ease(.29f,.56f);
+            paint.setColor(PAPER);paint.setAlpha((int)(255*a));
+            paint.setTypeface(Typeface.create(Typeface.SERIF,Typeface.BOLD));paint.setTextSize(35);
+            c.drawText("JH Bridge",0,63-10*a,paint);
+            a=ease(.44f,.72f);
+            paint.setTypeface(Typeface.DEFAULT);paint.setColor(0xffd1dfcf);paint.setAlpha((int)(255*a));
+            paint.setTextSize(15);c.drawText("Seu trabalho, mais claro.",0,88-8*a,paint);
+        }
+    }
     public void onCreate(Bundle saved){
-        super.onCreate(saved);
+        super.onCreate(saved);firstStart=saved==null;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         getWindow().setStatusBarColor(PAPER);
         try{vault=new Vault(this);files=new Transfers(vault);}
@@ -50,7 +106,12 @@ public final class Main extends Activity {
     }
     public void onStart(){
         super.onStart();active=true;
-        if(vault!=null && !vault.open()){locked();unlock();}
+        if(vault!=null && !vault.open()){
+            if(firstStart && ValueAnimator.areAnimatorsEnabled()){
+                firstStart=false;
+                Intro intro=new Intro();setContentView(intro);intro.timeline.start();
+            }else {firstStart=false;locked();unlock();}
+        }
     }
     public void onStop(){
         active=false;epoch++;
@@ -147,8 +208,15 @@ public final class Main extends Activity {
         busy=false;retries++;
         if(e instanceof Channel.Refused){
             String code=e.getMessage();
+            if(code.equals("scope") || code.equals("period")){
+                if(!selection().optString("scope").isEmpty() && retries<=1){
+                    notice("As permissões ou os meses disponíveis mudaram. Atualizando a consulta.");
+                    syncView("","");return;
+                }
+            }
             stopped=!code.equals("busy");
             status=code.equals("revoked")?"Dispositivo revogado":code.equals("expired")?"Autorização expirada":
+                    code.equals("noVPN")?"VPN indisponível · escolha Perto em Mais":
                     stopped?"Acesso recusado ou convite expirado":"Computador ocupado";
         }else if(e instanceof SSLException || e instanceof SecurityException || e instanceof java.security.GeneralSecurityException){
             status="Erro de segurança · confira o computador e a data";stopped=true;
@@ -176,22 +244,45 @@ public final class Main extends Activity {
             }
         });
     }
+    JSONObject selection(){
+        JSONObject view=data==null?null:data.optJSONObject("selection");
+        return view==null?new JSONObject():view;
+    }
     void syncNow(){
+        JSONObject view=selection();
+        syncView(view.optString("scope"),view.optString("period"));
+    }
+    void chooseView(String scope,String period){
+        if(!active || busy || !paired())return;
+        count=12;stopped=false;retries=0;animating=true;
+        syncView(scope,period);
+    }
+    void syncView(String scope,String period){
         if(!paired() || stopped || busy || scanner!=null)return;
-        final JSONObject cfg=route, old=cache;
+        final JSONObject link=route, old=cache;
         runTask("Conectando…",session->{
+            JSONObject cfg=new JSONObject(link.toString());
             JSONObject fresh;
             boolean remote;
             try(Channel channel=Channel.open(cfg)){
                 remote=channel.remote;
                 channel.authenticate("sync",cfg,vault.key(false));
                 progress(session,remote?"Conexão remota · sincronizando":"Rede local · sincronizando");
-                channel.send(new JSONObject().put("cursor",old.optString("cursor","")));
+                channel.send(new JSONObject().put("cursor",old.optString("cursor",""))
+                        .put("catalog",true).put("scope",scope).put("period",period));
                 fresh=Snapshot.apply(old,channel.receive());
                 if(session!=epoch)return;
+                JSONObject view=Snapshot.parse(fresh.getJSONObject("raw")).optJSONObject("selection");
+                if(view!=null){
+                    String vpn=view.getString("vpn");
+                    if(!vpn.isEmpty() && !Channel.address(vpn))throw new SecurityException();
+                    cfg.put("files",view.getBoolean("files")).put("vpn",vpn);
+                    if(vpn.isEmpty() && "far".equals(cfg.optString("mode")))cfg.put("mode","auto");
+                    vault.put("route",cfg);
+                }else if(!scope.isEmpty())throw new SecurityException();
                 vault.put("snapshot",fresh);
                 post(session,()->{
-                    try{cache=fresh;data=Snapshot.parse(fresh.getJSONObject("raw"));}
+                    try{route=cfg;cache=fresh;data=Snapshot.parse(fresh.getJSONObject("raw"));}
                     catch(Exception ignored){status="Não foi possível ler a cópia";}
                 });
                 channel.send(new JSONObject().put("ack",fresh.getString("cursor")));
@@ -201,7 +292,7 @@ public final class Main extends Activity {
             JSONObject parsed=Snapshot.parse(fresh.getJSONObject("raw"));
             files.reconcile(parsed.getJSONObject("receipts"));
             JSONObject q=vault.get("queue");
-            boolean send=hasPending(q);
+            boolean send=cfg.optBoolean("files") && hasPending(q);
             if(send){
                 progress(session,"Enviando documentos…");
                 for(int n=0;n<4 && session==epoch && files.sendOne(cfg);n++){}
@@ -211,7 +302,7 @@ public final class Main extends Activity {
                 queue=updated;cache=fresh;data=parsed;busy=false;retries=0;
                 status=remote?"Sincronizado · VPN privada":"Sincronizado · rede local";
                 Reminder.schedule(this,hasPending(queue));
-                home();ui.postDelayed(recurring,hasPending(queue)?30000:120000);
+                home();ui.postDelayed(recurring,cfg.optBoolean("files") && hasPending(queue)?30000:120000);
             });
         });
     }
@@ -234,12 +325,16 @@ public final class Main extends Activity {
         }
     }
     void enqueue(){
+        if(busy || !paired() || !route.optBoolean("files"))return;
         Uri doc=selected;selected=null;
+        String scope=selection().optString("scope");
+        JSONObject business=data.optJSONObject("company");
+        String name=business==null?"":business.optString("name");
         runTask("Protegendo arquivo…",session->{
             try{
-                files.add(getContentResolver(),doc);
+                files.add(getContentResolver(),doc,scope,name);
                 JSONObject q=vault.get("queue");
-                post(session,()->{queue=q;busy=false;status="Na fila · aguardando envio";home();Reminder.schedule(this,true);ui.postDelayed(recurring,30000);});
+                post(session,()->{queue=q;busy=false;status="Na fila · aguardando envio";home();Reminder.schedule(this,true);stopped=false;syncNow();});
             }catch(Exception e){
                 post(session,()->{busy=false;status="Arquivo não adicionado";home();
                     notice("Confira o nome, tipo, tamanho e se já existe uma cópia na fila.");});
@@ -336,8 +431,8 @@ public final class Main extends Activity {
         frame(paired());
         if(!paired()){
             title("Conectar ao computador");
-            note("1    No Bridge para Windows, abra Conectar celular e ative sua rede privada.");
-            note("2    Gere o QR e aponte a câmera para a tela.");
+            note("1    No PC, clique em Conectar celular.");
+            note("2    Na mesma rede, leia o QR da tela.");
             note("3    Compare os códigos antes de autorizar no computador.");
             section(status);
             if(!busy)action("Ler QR do computador",this::scan);
@@ -358,9 +453,7 @@ public final class Main extends Activity {
             else if(tab==4)more();
             else if(data.has("company")){
                 JSONObject company=data.getJSONObject("company");
-                title(company.getString("name"));
-                note(company.getString("period")+(company.optBoolean("partial")?" · período em curso":"")
-                    +(company.optBoolean("demo")?" · dados fictícios":""));
+                selectors(company);
                 if(tab==0)overview(company);
                 if(tab==1)finances();
                 if(tab==2)analysis();
@@ -372,6 +465,72 @@ public final class Main extends Activity {
             animating=false;
             scroll.post(()->scroll.scrollTo(0,y));
         }catch(Exception e){note("Não foi possível exibir esta seção. Atualize a cópia pelo computador.");}
+    }
+    void selectors(JSONObject company)throws Exception{
+        JSONObject view=selection();
+        if(!view.has("choices")){
+            title(company.getString("name"));note(company.getString("period"));
+            note("Atualize o Bridge no PC para trocar de negócio e período.");
+        }else{
+            JSONArray options=view.getJSONArray("choices"),dates=view.getJSONArray("periods");
+            String scope=view.getString("scope");
+            String[] names=new String[options.length()],ids=new String[options.length()];
+            for(int i=0;i<names.length;i++){
+                JSONObject item=options.getJSONObject(i);
+                names[i]=item.getString("name");ids[i]=item.getString("id");
+            }
+            String[] labels=new String[dates.length()+1],keys=new String[dates.length()+1];
+            labels[0]="Último mês com registros";keys[0]="";
+            for(int i=1;i<labels.length;i++){
+                keys[i]=dates.getString(i-1);
+                labels[i]=YearMonth.parse(keys[i]).format(java.time.format.DateTimeFormatter.ofPattern("MMMM 'de' yyyy",pt));
+            }
+            Button business=btn(company.getString("name")+"  ▾",()->{
+                if(names.length<2){permissionsHelp();return;}
+                new AlertDialog.Builder(this).setTitle("Escolher negócio")
+                    .setSingleChoiceItems(names,Arrays.asList(ids).indexOf(scope),(d,n)->{
+                        d.dismiss();if(!scope.equals(ids[n]))chooseView(ids[n],"");
+                    }).setNegativeButton("Voltar",null).show();
+            });
+            business.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);business.setTypeface(Typeface.SERIF);
+            business.setTextSize(25);business.setEnabled(!busy);
+            business.setContentDescription("Trocar negócio. Atual, "+company.getString("name"));
+            body.addView(business,-1,-2);
+            String period=view.optString("period");
+            Button month=btn(company.getString("period")+(period.isEmpty()?"  ·  último":"")+"  ▾",()->{
+                if(dates.length()==0){permissionsHelp();return;}
+                new AlertDialog.Builder(this).setTitle("Período da análise")
+                    .setSingleChoiceItems(labels,Arrays.asList(keys).indexOf(period),(d,n)->{
+                        d.dismiss();if(!keys[n].equals(period))chooseView(scope,keys[n]);
+                    }).setNegativeButton("Voltar",null).show();
+            });
+            month.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);month.setEnabled(!busy);
+            month.setBackgroundColor(0xffe6ede3);
+            month.setPadding(dp(12),dp(6),dp(8),dp(6));body.addView(month,-1,-2);
+        }
+        if(company.optBoolean("partial") || company.optBoolean("demo"))
+            note((company.optBoolean("partial")?"Período em curso   ":"")+(company.optBoolean("demo")?"Dados fictícios":""));
+    }
+    void permissionsHelp(){
+        new AlertDialog.Builder(this).setTitle("Permissões do aparelho")
+            .setMessage("No PC, abra Conectar celular › Celulares. Selecione seu aparelho e toque em Permissões para liberar outros negócios, meses ou envios.")
+            .setPositiveButton("Atualizar", (d,w)->{stopped=false;syncNow();}).setNegativeButton("Fechar",null).show();
+    }
+    void connectionMode(){
+        String[] modes={"auto","near","far"};
+        String[] names={"Automático  ·  perto, depois VPN","Perto  ·  mesma rede","Longe  ·  VPN privada"};
+        new AlertDialog.Builder(this).setTitle("Como conectar?")
+            .setSingleChoiceItems(names,Arrays.asList(modes).indexOf(route.optString("mode","auto")),(d,n)->{
+                d.dismiss();
+                if(!active || !paired() || busy)return;
+                if(n==2 && !Channel.address(route.optString("vpn"))){
+                    notice("Selecione a VPN no PC e atualize o celular na rede local primeiro.");return;
+                }
+                try{
+                    JSONObject next=new JSONObject(route.toString()).put("mode",modes[n]);
+                    vault.put("route",next);route=next;stopped=false;retries=0;syncNow();
+                }catch(Exception e){notice("Não foi possível salvar o modo de conexão.");}
+            }).setNegativeButton("Voltar",null).show();
     }
     void overview(JSONObject company)throws Exception{
         JSONObject f=data.getJSONObject("finance"),cash=data.getJSONObject("cash");
@@ -462,21 +621,41 @@ public final class Main extends Activity {
     }
     void documents()throws Exception{
         title("Documentos");
-        if(!route.optBoolean("files")){note("O computador não autorizou o envio neste vínculo.");return;}
-        note("PDF, CSV, XLSX, JPG ou PNG. Até 4 MiB por arquivo e 20 MiB na fila. O computador valida cada envio.");
-        action("Escolher arquivo ou foto",this::pick);
-        if(hasPending(queue))action("Enviar agora",this::syncNow);
+        if(data.has("company"))note("Destino  ·  "+data.getJSONObject("company").getString("name")+"   ·   Troque em Início");
+        boolean allowed=route.optBoolean("files");
+        if(!allowed){
+            note("O envio está desativado neste aparelho.");
+            action("Como liberar no PC",this::permissionsHelp);
+        }else{
+            note("PDF, CSV, XLSX, JPG ou PNG. Até 4 MiB por arquivo, 16 megapixels por foto e 20 MiB na fila.");
+            action("Escolher arquivo ou foto",this::pick);
+            if(hasPending(queue))action("Enviar agora",()->{stopped=false;syncNow();});
+        }
         for(Iterator<String> it=queue.keys();it.hasNext();){
             String id=it.next();JSONObject item=queue.getJSONObject(id);String state=item.getString("state");
             section(item.getString("name"));
             note((item.getInt("size")+1023)/1024+" KiB  ·  "+label(state));
-            if(state.equals("failed"))action("Tentar novamente",()->change(id,"pending"));
+            if(!item.optString("company").isEmpty())note(item.optString("company"));
+            if(state.equals("failed")){
+                switch(item.optString("reason")){
+                    case "scope":note("O negócio de destino não está liberado. Verifique as permissões no PC.");break;
+                    case "filename":note("Renomeie o arquivo no celular e selecione-o novamente.");break;
+                    case "full":note("Caixa do PC cheia. Revise os documentos recebidos.");break;
+                    case "validationTimeout":note("O PC precisou de mais tempo. Tente com o Bridge aberto.");break;
+                    case "invalidFile":note("Confira o formato. Use uma foto de até 16 MP ou documento sem senha, fórmulas ou conteúdo ativo.");break;
+                    default:note("Confira a permissão de envio e o formato do arquivo.");
+                }
+                if(allowed)action("Tentar novamente",()->change(id,"pending"));
+            }
             if(state.equals("pending")||state.equals("failed"))action("Cancelar envio",()->change(id,"cancelled"));
             line();
         }
     }
     void more()throws Exception{
         title("Conexão e privacidade");
+        String mode=route.optString("mode","auto");
+        action("Conexão  ·  "+(mode.equals("near")?"Perto":mode.equals("far")?"Longe":"Automática")+"  ▾",this::connectionMode);
+        note("Perto usa a rede do computador. Longe usa uma VPN privada já configurada nos dois aparelhos.");
         note("Vínculo Android  ·  "+route.getString("device").substring(0,8));
         note("Rede local  ·  "+route.getString("lan"));
         note(route.optString("vpn").isEmpty()?"VPN não configurada":"Rede privada  ·  "+route.getString("vpn"));

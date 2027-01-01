@@ -14,6 +14,10 @@ final class Transfers {
     Transfers(Vault v){vault=v;}
 
     void add(ContentResolver resolver,Uri uri) throws Exception {
+        add(resolver,uri,"","");
+    }
+
+    void add(ContentResolver resolver,Uri uri,String scope,String company) throws Exception {
         if(!"content".equals(uri.getScheme()))throw new IOException();
         String name=null;
         try(Cursor c=resolver.query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
@@ -37,13 +41,13 @@ final class Transfers {
             JSONObject entry=q.getJSONObject(it.next());
             String state=entry.getString("state");
             if(state.equals("failed") || state.equals("pending"))total+=entry.getInt("size");
-            if(!state.equals("cancelled") && sha.equals(entry.getString("sha")))throw new IOException();
+            if(scope.equals(entry.optString("scope")) && !state.equals("cancelled") && sha.equals(entry.getString("sha")))throw new IOException();
         }
         if(data.length==0 || total>5*LIMIT || q.length()>=100)throw new IOException();
         String id=UUID.randomUUID().toString().replace("-","");
         vault.write(id,data);
         JSONObject item=new JSONObject().put("state","pending").put("name",name)
-                .put("size",data.length).put("sha",sha);
+                .put("scope",scope).put("company",company).put("size",data.length).put("sha",sha);
         vault.put("queue",q.put(id,item));
     }
 
@@ -82,15 +86,17 @@ final class Transfers {
                 conn.authenticate("upload",route,vault.key(false));
                 String data=Base64.getEncoder().encodeToString(vault.read(id));
                 conn.send(new JSONObject().put("name",item.getString("name")).put("id",id)
-                        .put("sha",item.getString("sha")).put("content",data));
+                        .put("scope",item.optString("scope")).put("sha",item.getString("sha")).put("content",data));
                 JSONObject ack=conn.receive();
                 if(!ack.getString("sha").equals(item.getString("sha")))throw new SecurityException();
                 item.put("receipt",ack.getString("id")).put("state",ack.getString("status"));
                 vault.put("queue",q);
                 vault.file(id).delete();
             }catch(Channel.Refused e){
-                if(!e.getMessage().equals("denied"))throw e;
-                change(id,"failed");
+                String reason=e.getMessage();
+                if(!Arrays.asList("denied","scope","invalidFile","full","filename","validationTimeout").contains(reason))throw e;
+                item.put("state","failed").put("reason",reason);
+                vault.put("queue",q);
             }
             return true;
         }

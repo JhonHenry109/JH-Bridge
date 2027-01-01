@@ -8,6 +8,7 @@ import secrets
 import re
 import socket
 import struct
+import subprocess
 import threading
 import time
 from collections import deque
@@ -62,19 +63,12 @@ def receive(sock, limit=4096):
 
 
 class Connect:
-    def __init__(self, service, bid):
-        self.service, self.bid = service, bid
-        key = f"connect.{bid}"
-        self.scope = service.get_setting(key)
-        if not self.scope:
-            self.scope = secrets.token_hex(16)
-            service.set_setting(key, self.scope)
-        if not re.fullmatch("[a-f0-9]{32}", self.scope):
-            raise ValueError("Escopo inválido")
+    def __init__(self, service, bid, *, workspace=False):
+        self.service = service
         self.folder = Path(service.db.path).parent / "connect"
         self.folder.mkdir(exist_ok=True)
-        self.registry = self.folder / (self.scope + ".dpapi")
-        self.devices = json.loads(dpapi(self.registry.read_bytes(), True)) if self.registry.exists() else {}
+        self.workspace = workspace
+        self.devices, self.scopes = {}, {}
         self.inbox = Inbox(self.folder)
         self.lock = threading.RLock()
         self.slots = threading.BoundedSemaphore(4)
@@ -85,11 +79,87 @@ class Connect:
         self.invite = self.pending = None
         self.running = False
         self.generation = 0
+        self.switch_business(bid)
 
-    def _save(self):
-        tmp = self.registry.with_suffix(".tmp")
-        tmp.write_bytes(dpapi(encode(self.devices)))
-        tmp.replace(self.registry)
+    def switch_business(self, bid):
+        """A seleção da janela não altera o destino de uma sessão autenticada."""
+        with self.lock:
+            if getattr(self, "bid", None) != bid:
+                self.cancel()
+            for b in self.service.list_businesses():
+                if not self.workspace and b.id != bid:
+                    continue
+                key = f"connect.{b.id}"
+                scope = self.service.get_setting(key)
+                if not scope:
+                    scope = secrets.token_hex(16)
+                    self.service.set_setting(key, scope)
+                if not re.fullmatch("[a-f0-9]{32}", scope) or self.scopes.get(scope, b.id) != b.id:
+                    raise ValueError("Escopo inválido")
+                if scope not in self.scopes:
+                    path = self.folder / (scope + ".dpapi")
+                    if path.exists():
+                        for did, dev in json.loads(dpapi(path.read_bytes(), True)).items():
+                            # Vínculos da 0.3.0 continuam limitados ao negócio original.
+                            dev.update(home=scope)
+                            dev.setdefault("allowed", [scope])
+                            dev.setdefault("browse", False)
+                            self.devices[did] = dev
+                    self.scopes[scope] = b.id
+            self.bid = bid
+            self.scope = self.service.get_setting(f"connect.{bid}")
+            if self.scope not in self.scopes:
+                raise ValueError("Negócio indisponível")
+
+    def choices(self, allowed=None):
+        result = {}
+        for scope, bid in tuple(self.scopes.items()):
+            if allowed is not None and scope not in allowed:
+                continue
+            if self.service.get_setting(f"connect.{bid}") == scope:
+                business = self.service.businesses.get(bid)
+                if business:
+                    result[scope] = business.name
+        return result
+
+    def _save(self, home):
+        path = self.folder / (home + ".dpapi")
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(dpapi(encode({k: v for k, v in self.devices.items() if v["home"] == home})))
+        tmp.replace(path)
+
+    def _rights(self, home, allowed, browse, files):
+        allowed = list(dict.fromkeys([home, *allowed]))
+        if not set(allowed) <= self.choices().keys():
+            raise ValueError("Negócio indisponível")
+        return dict(allowed=allowed, browse=bool(browse), files=bool(files))
+
+    def permissions(self, did, allowed, browse, files):
+        with self.lock:
+            old = self.devices[did]
+            home = old["home"]
+            self.devices[did] = {**old, **self._rights(home, allowed, browse, files)}
+            try:
+                self._save(home)
+            except Exception:
+                self.devices[did] = old
+                raise
+            self.history.pop(did, None)
+
+    def remember(self, enabled=True):
+        if not self.workspace:
+            return
+        path = self.folder / "network.dpapi"
+        tmp = path.with_suffix(".tmp")
+        config = dict(lan=self.lan, vpn=self.vpn) if enabled and self.running else {}
+        tmp.write_bytes(dpapi(encode(config)))
+        tmp.replace(path)
+
+    def saved_network(self):
+        path = self.folder / "network.dpapi"
+        if path.exists() and any(d["expires"] > time.time() for d in self.devices.values()):
+            return json.loads(dpapi(path.read_bytes(), True))
+        return {}
 
     def start(self, lan, vpn="", port=PORT, *, testing=False):
         if self.running:
@@ -140,14 +210,15 @@ class Connect:
                 self.pending["event"].set()
                 self.pending = None
 
-    def qr(self, months=3, details=False, files=False):
+    def qr(self, months=3, details=False, files=False, *, allowed=(), browse=False):
         with self.lock:
             if not self.running or months not in (1, 3, 6):
                 raise ValueError()
             self.cancel()
             token = secrets.token_hex(32)
             self.invite = dict(token=token, until=time.monotonic() + 120,
-                               rights=dict(months=months, details=details, files=files))
+                               rights=dict(months=months, details=details, home=self.scope,
+                                           **self._rights(self.scope, allowed, browse, files)))
             return encode(dict(v=1, lan=self.lan, vpn=self.vpn, pin=self.pin,
                                token=token, port=self.port)).decode()
 
@@ -163,9 +234,15 @@ class Connect:
 
     def revoke(self, did):
         with self.lock:
-            self.devices.pop(did, None)
+            old = self.devices.pop(did, None)
+            if not old:
+                return
             self.history.pop(did, None)
-            self._save()
+            try:
+                self._save(old["home"])
+            except Exception:
+                self.devices[did] = old
+                raise
             log.info("Dispositivo revogado")
 
     def _accept(self, listener, generation):
@@ -216,7 +293,7 @@ class Connect:
 
     def _session(self, tls, generation):
         hello = receive(tls)
-        if hello.get("v") != 1 or self.service.get_setting(f"connect.{self.bid}") != self.scope:
+        if hello.get("v") != 1:
             raise PermissionError()
         op = hello["op"]
         if op == "pair":
@@ -259,16 +336,41 @@ class Connect:
             with self.lock:
                 if self.devices.get(did) is not device:
                     raise PermissionError()
+                choices = self.choices(device["allowed"])
+                home = device["home"]
+                scope = req.get("scope") or home
+                if home not in choices or scope not in choices:
+                    return send(tls, {"error": "scope"})
+                bid = self.scopes[scope]
             if op == "upload":
-                result = self.inbox.receive(self.scope, did, req)
+                try:
+                    result = self.inbox.receive(scope, did, req)
+                except subprocess.TimeoutExpired:
+                    return send(tls, {"error": "validationTimeout"})
+                except ValueError as exc:
+                    reason = {"nome": "filename", "arquivo": "invalidFile", "limite": "full"}.get(str(exc))
+                    if reason and req.get("scope"):
+                        return send(tls, {"error": reason})
+                    raise
             else:
-                blocks = project(self.service, self.bid, self.scope, device["months"], device["details"])
-                blocks["receipts"] = self.inbox.statuses(self.scope, did)
+                catalog = req.get("catalog") is True
+                periods = {f"{y:04d}-{m:02d}": (y, m) for y, m in self.service.available_months(bid)
+                           if 1 <= m <= 12 and 1 < y < 9999} if device["browse"] else {}
+                period = req.get("period", "")
+                if period and period not in periods:
+                    return send(tls, {"error": "period"})
+                blocks = project(self.service, bid, scope, device["months"], device["details"], periods.get(period))
+                blocks["receipts"] = self.inbox.statuses(scope, did)
+                if catalog:
+                    blocks["selection"] = dict(scope=scope, period=period, periods=list(periods),
+                                               choices=[dict(id=k, name=v) for k, v in choices.items()],
+                                               files=device["files"], vpn=self.vpn)
                 result, revision = sync(blocks, req["cursor"], self.history.get(did))
             with self.lock:
                 if self.devices.get(did) is not device or generation != self.generation:
                     raise PermissionError()
             send(tls, result)
+            tls.settimeout(20)
             if op == "sync" and receive(tls, 128).get("ack") == revision[0]:
                 self.history[did] = revision
                 send(tls, {"ok": True})
@@ -286,14 +388,20 @@ class Connect:
             send(tls, {"code": code})
             req["event"].wait(max(0, req["until"] - time.monotonic()))
             with self.lock:
-                if not req["approved"] or generation != self.generation or time.monotonic() >= req["until"]:
+                if self.pairing is not invitation or not req["approved"] or generation != self.generation or time.monotonic() >= req["until"]:
                     raise PermissionError()
                 did = secrets.token_hex(16)
                 rights = invitation["rights"]
                 self.devices[did] = dict(public=public, expires=int(time.time()) + 180 * 86400, **rights)
-                self._save()
+                try:
+                    self._save(rights["home"])
+                except Exception:
+                    self.devices.pop(did)
+                    raise
+                with suppress(OSError):
+                    self.remember()
                 log.info("Vínculo autorizado")
-                send(tls, dict(device=did, **rights))
+                send(tls, dict(device=did, **{k: rights[k] for k in ("months", "details", "files")}))
         finally:
             with self.lock:
                 if self.pending is req:

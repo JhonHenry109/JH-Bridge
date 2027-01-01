@@ -1,6 +1,12 @@
 # Histórico de versões
 
-## 0.3.0-alpha • prévia em validação
+## 0.3.1-alpha • Windows e Android 3003
+
+- QR no primeiro clique, retomada na rede salva e modos Perto, Longe e Automático. A troca de negócio do PC preserva o vínculo.
+- Seletores de negócio e mês no celular, abertura animada que pode ser pulada e permissões ajustáveis no Windows. Vínculos antigos mantêm suas restrições.
+- A fila identifica o destino de cada envio. A validação no computador ganhou mais tempo e o celular informa motivos de recusa. O recebimento continua separado dos lançamentos.
+
+## 0.3.0-alpha • primeira prévia do Connect
 
 - Connect opcional no Windows, com escolha de interface, escopo por empresa, QR de uso único, comparação de códigos e revogação.
 - JH Bridge Mobile para Android 11 ou superior. Consulta do último período, histórico, metas, alertas e relatórios com horário da cópia. A atualização incremental exige PC disponível. A última leitura fica disponível offline após a autenticação local.

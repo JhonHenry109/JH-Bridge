@@ -67,13 +67,47 @@ public final class Interop {
                 input.readLine();
             }
         }
+        // Mesmo vínculo, outro mês e outro negócio, com o PC em uma empresa diferente.
+        String home="",other="";
+        for(int i=0;i<3;i++){
+            try(Channel c=open(route)){
+                c.authenticate("sync",route,key);
+                c.send(new JSONObject().put("catalog",true).put("cursor",cache.getString("cursor"))
+                        .put("scope",i==1?other:home).put("period",i==0?"2026-10":""));
+                cache=Snapshot.apply(cache,c.receive());
+                c.send(new JSONObject().put("ack",cache.getString("cursor")));
+                if(!c.receive().getBoolean("ok"))throw new AssertionError("ack");
+                JSONObject data=Snapshot.parse(cache.getJSONObject("raw"));
+                JSONObject selection=data.getJSONObject("selection");
+                if(i==0){
+                    home=selection.getString("scope");
+                    JSONArray options=selection.getJSONArray("choices");
+                    if(options.length()!=2||!selection.getBoolean("files"))throw new AssertionError("rights");
+                    for(int j=0;j<options.length();j++){
+                        String id=options.getJSONObject(j).getString("id");
+                        if(!id.equals(home))other=id;
+                    }
+                    if(other.isEmpty()||data.getJSONObject("finance").getLong("resultado_cents")!=30000)
+                        throw new AssertionError("period");
+                }else if(i==1){
+                    if(!selection.getString("scope").equals(other)
+                            ||!"Loja de ensaio".equals(data.getJSONObject("company").getString("name"))
+                            ||data.getJSONArray("order").length()!=0)
+                        throw new AssertionError("scope");
+                }else if(!selection.getString("scope").equals(home)
+                        ||data.getJSONObject("finance").getLong("resultado_cents")!=40001){
+                    throw new AssertionError("return");
+                }
+            }
+        }
+        System.out.println("selection");
         byte[] csv="data;valor\n2026-11-01;10\n".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         String id=UUID.randomUUID().toString().replace("-","");
         for(int i=0;i<2;i++){
             try(Channel c=open(route)){
                 c.authenticate("upload",route,key);
                 c.send(new JSONObject().put("name","Ensaio.csv").put("sha",Channel.sha(csv))
-                        .put("id",id).put("content",Base64.getEncoder().encodeToString(csv)));
+                        .put("id",id).put("scope",home).put("content",Base64.getEncoder().encodeToString(csv)));
                 JSONObject ack=c.receive();
                 if(!id.equals(ack.getString("id")) || !"received".equals(ack.getString("status")))
                     throw new AssertionError("receipt");

@@ -1,10 +1,10 @@
 """Empacota o JH Bridge para Windows com PyInstaller (pasta portátil ou EXE único).
 
 Gera:
-  dist/0.3.0-alpha/JH-Bridge-Windows-x64.exe e SHA-256 (com --onefile)
-  dist/0.3.0-alpha/JH-Bridge/JH-Bridge.exe  (e pasta _internal)
-  dist/0.3.0-alpha/JH-Bridge-v0.3.0-alpha-Windows-x64.zip
-  dist/0.3.0-alpha/JH-Bridge-v0.3.0-alpha-Windows-x64.zip.sha256
+  dist/0.3.1-alpha/JH-Bridge-Windows-x64.exe e SHA-256 (com --onefile)
+  dist/0.3.1-alpha/JH-Bridge/JH-Bridge.exe  (e pasta _internal)
+  dist/0.3.1-alpha/JH-Bridge-v0.3.1-alpha-Windows-x64.zip
+  dist/0.3.1-alpha/JH-Bridge-v0.3.1-alpha-Windows-x64.zip.sha256
 
 Uso: .venv/Scripts/python.exe scripts/build_exe.py [--onefile] [--output DIRETÓRIO]
 """

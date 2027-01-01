@@ -127,7 +127,7 @@ def isolated(data, extension, folder):
         proc = subprocess.run(args + ["--validate-bridge", str(target), extension],
                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                               stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW,
-                              timeout=20)
+                              timeout=45)
         if proc.returncode:
             raise ValueError("arquivo")
 

@@ -23,8 +23,8 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 /** APK de instrumentação isolado. Nenhuma credencial é recebida ou registrada aqui. */
 public final class ConnectLab extends Instrumentation {
-    private static final String PACKAGE="br.com.jh.bridge.lab";
-    private static final Uri CSV=Uri.parse("content://br.com.jh.bridge.lab.sample/arquivo");
+    private static final String PACKAGE="br.com.jh.bridge.lab31";
+    private static final Uri CSV=Uri.parse("content://br.com.jh.bridge.lab31.sample/arquivo");
     private File dir;
     private Main main;
     private String run;
@@ -145,6 +145,24 @@ public final class ConnectLab extends Instrumentation {
             signal("update");
             refresh("change",()->amount(40001));
             show(0,"after");
+            stage("period");
+            String home=main.selection().getString("scope");
+            runOnMainSync(()->main.chooseView(home,"2026-10"));
+            await(()->!main.busy,120);
+            if(!amount(30000))throw new IOException("período");
+            org.json.JSONArray businesses=main.selection().getJSONArray("choices");
+            if(businesses.length()!=2)throw new SecurityException();
+            String other=businesses.getJSONObject(0).getString("id");
+            if(home.equals(other))other=businesses.getJSONObject(1).getString("id");
+            final String next=other;
+            stage("company");
+            runOnMainSync(()->main.chooseView(next,""));
+            await(()->!main.busy,120);
+            if(!"Loja de ensaio".equals(main.data.getJSONObject("company").getString("name")))
+                throw new IOException("negócio");
+            runOnMainSync(()->main.chooseView(home,""));
+            await(()->!main.busy,120);
+            if(!amount(40001))throw new IOException("retorno");
             signal("disconnect");
             Files.write(new File(c.getCacheDir(),"sample.csv").toPath(),"data;valor\n2026-11-01;10\n".getBytes(UTF_8));
             runOnMainSync(()->{main.tab=3;main.selected=CSV;main.enqueue();});

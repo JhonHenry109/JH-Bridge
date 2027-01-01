@@ -21,7 +21,7 @@ from app.core.db import Database
 from app.services.app_service import AppService
 from app.services.demo_service import seed_demo
 
-PKG = "br.com.jh.bridge.lab"
+PKG = "br.com.jh.bridge.lab31"
 
 
 def require(condition, message):
@@ -67,6 +67,11 @@ def run(serial, output):
         os.environ["JHBRIDGE_DATA_DIR"] = d
         service = AppService(Database(Path(d) / "demo.db"))
         hub = Connect(service, seed_demo(service)["business_id"])
+        home = hub.bid
+        other = service.create_business({"name": "Loja de ensaio"})
+        hub.switch_business(other.id)
+        second = hub.scope
+        hub.switch_business(home)
         proc = None
         try:
             hub.start("127.0.0.1", testing=True)
@@ -87,7 +92,7 @@ def run(serial, output):
                 if step == "auth":
                     print("Confirme o bloqueio de tela no próprio emulador.", flush=True)
                 elif step == "qr":
-                    invite = json.loads(hub.qr(1, False, True))
+                    invite = json.loads(hub.qr(1, False, True, allowed=[second], browse=True))
                     invite["lan"] = "10.0.2.2"
                     png = io.BytesIO()
                     qrcode.make(json.dumps(invite, separators=(",", ":")), box_size=6).save(png, format="PNG")
@@ -103,11 +108,13 @@ def run(serial, output):
                         service.db.execute("UPDATE financial_entries SET amount_cents=amount_cents+1 WHERE id="
                                            "(SELECT min(id) FROM financial_entries WHERE entry_type='venda' "
                                            "AND entry_date LIKE '2026-11-%')")
+                    hub.switch_business(other.id)
                     updated = True
                     deliver(step)
                 elif step == "disconnect":
                     require(updated and cursor != next(iter(hub.history.values()))[0], "Revisão não avançou")
                     print("PC e Android confirmaram a mudança de 40000 para 40001 centavos", flush=True)
+                    hub.switch_business(home)
                     hub.stop()
                     disconnected = True
                     deliver(step)

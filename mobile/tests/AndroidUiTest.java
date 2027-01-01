@@ -269,4 +269,52 @@ public class AndroidUiTest {
     public void small()throws Exception{assertTrue(render(0,"small").contains("R$"));}
     @Test @Config(qualifiers="pt-rBR-w840dp-h480dp-land-mdpi")
     public void landscape()throws Exception{assertTrue(render(0,"wide").contains("R$"));}
+    Button findButton(View view,String prefix){
+        if(view instanceof Button && ((Button)view).getText().toString().startsWith(prefix))return (Button)view;
+        if(view instanceof ViewGroup){
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++){
+                Button result=findButton(group.getChildAt(i),prefix);
+                if(result!=null)return result;
+            }
+        }
+        return null;
+    }
+    @Test public void authorizedMenus()throws Exception{
+        render(0,null);
+        Button business=findButton(m.body,"Mercado Oliveira");
+        assertNotNull(business);business.performClick();
+        android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals(2,dialog.getListView().getCount());
+        assertEquals("Loja de ensaio",dialog.getListView().getItemAtPosition(1));
+        dialog.dismiss();
+        findButton(m.body,m.data.getJSONObject("company").getString("period")).performClick();
+        dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals("Último mês com registros",dialog.getListView().getItemAtPosition(0));
+        assertEquals("outubro de 2026",dialog.getListView().getItemAtPosition(2));
+        dialog.dismiss();
+        render(4,null);
+        findButton(m.body,"Conexão  ·").performClick();
+        dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals(3,dialog.getListView().getCount());
+        assertTrue(dialog.getListView().getItemAtPosition(2).toString().contains("Longe"));
+        dialog.dismiss();
+    }
+    @Test public void introCanBeSkippedAndDoesNotShowBusiness(){
+        Main.Intro intro=m.new Intro();
+        assertTrue(intro.getContentDescription().toString().contains("pular"));
+        intro.time=.8f;
+        intro.layout(0,0,360,640);
+        Bitmap image=Bitmap.createBitmap(360,640,Bitmap.Config.ARGB_8888);
+        intro.draw(new Canvas(image));
+        assertEquals(Main.GREEN,image.getPixel(1,1));
+        intro.performClick();
+        assertTrue(intro.ended);
+        image.recycle();
+    }
+    @Test public void previousDesktopHasNoSelectors()throws Exception{
+        m.data.remove("selection");
+        assertTrue(render(0,null).contains("Atualize o Bridge no PC"));
+        assertNull(findButton(m.body,"Mercado Oliveira"));
+    }
 }

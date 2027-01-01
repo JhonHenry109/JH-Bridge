@@ -327,3 +327,83 @@ def test_panel_inbox_copy(panel, live, tmp_path, monkeypatch):
     assert (tmp_path / msg["name"]).read_bytes() == data
     assert panel.inbox.count() == 0
     assert live.inbox.statuses(live.scope, pair[1])[msg["id"]] == "saved"
+
+
+@windows
+def test_workspace_phone_scope_month_and_queue(live):
+    svc = live.service
+    home = live.scope
+    pair = paired(live, False)
+    did = pair[1]
+    other = svc.create_business({"name": "Loja de ensaio"})
+    live.switch_business(other.id)
+    alt = live.scope
+    assert live.running and home != alt
+    req = {"cursor": "", "catalog": True}
+    def fetch(**args):
+        data = query(live, pair, {**req, **args})["put"]
+        return {k: json.loads(v) for k, v in data.items()}
+
+    initial = fetch()
+    assert initial["selection"]["scope"] == home
+    assert not initial["selection"]["files"] and not initial["selection"]["periods"]
+    assert "Loja de ensaio" not in str(initial)
+    assert query(live, pair, dict(req, scope=alt), ack=False)["error"] == "scope"
+    assert query(live, pair, dict(req, period="2026-10"), ack=False)["error"] == "period"
+    live.permissions(did, [alt], True, True)
+    changed = fetch(period="2026-10")
+    assert changed["finance"]["resultado_cents"] == 30000
+    assert changed["selection"]["files"] and len(changed["selection"]["choices"]) == 2
+    assert query(live, pair, dict(req, period="2026-13"), ack=False)["error"] == "period"
+    assert fetch(scope=alt)["company"]["name"] == "Loja de ensaio"
+    assert fetch()["finance"]["resultado_cents"] == 40000
+    raw = b"data;valor\n2026-10-10;20\n"
+    msg = dict(name="Ensaio.csv", content=base64.b64encode(raw).decode(), scope=home,
+               sha=digest(raw), id="e"*32)
+    assert query(live, pair, msg, True)["status"] == "received"
+    assert not live.inbox.pending(alt) and len(live.inbox.pending(home)) == 1
+    assert query(live, pair, dict(msg, scope="c"*32), True)["error"] == "scope"
+    assert query(live, pair, dict(msg, name="CON.csv"), True)["error"] == "filename"
+    live.permissions(did, [], False, True)
+    assert query(live, pair, dict(msg, scope=alt), True)["error"] == "scope"
+    assert "Loja de ensaio" not in str(fetch())
+
+
+@windows
+def test_legacy_registry_remember_and_disable(live):
+    svc = live.service
+    pair = paired(live, False)
+    did = pair[1]
+    path = live.folder / (live.scope + ".dpapi")
+    old = json.loads(dpapi(path.read_bytes(), True))
+    for k in ("home", "allowed", "browse"):
+        old[did].pop(k)
+    path.write_bytes(dpapi(encode(old)))
+    other = svc.create_business({"name": "Outra loja"})
+    live.stop()
+    hub = Connect(svc, other.id, workspace=True)
+    assert not hub.saved_network()
+    assert hub.devices[did]["allowed"] == [live.scope] and not hub.devices[did]["browse"]
+    hub.start("127.0.0.1", port=0, testing=True)
+    try:
+        hub.remember()
+        assert b"127.0.0.1" not in (hub.folder / "network.dpapi").read_bytes()
+        hub.permissions(did, [hub.scope], True, True)
+        restored = Connect(svc, other.id, workspace=True)
+        assert restored.saved_network()["lan"] == "127.0.0.1"
+        assert restored.devices[did]["files"] and restored.devices[did]["browse"]
+        assert query(hub, pair, {"cursor": ""})["put"]["finance"]
+        hub.remember(False)
+        assert not restored.saved_network()
+    finally:
+        hub.stop()
+
+
+@windows
+def test_quick_connect(panel, live):
+    panel.quick_connect()
+    assert live.invite["rights"]["files"] and live.invite["rights"]["browse"]
+    assert not panel.visual.pixmap().isNull()
+    assert panel.extra.isHidden()
+    panel.reject()
+    assert live.running and not live.invite

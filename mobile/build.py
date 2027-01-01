@@ -81,12 +81,12 @@ def package(tmp):
             if not dev:
                 raise RuntimeError("O laboratório nunca usa assinatura de distribuição")
             name = "JH-Bridge-AVD-lab"
-            manifest = manifest.replace("br.com.jh.bridge.dev", "br.com.jh.bridge.lab").replace(
+            manifest = manifest.replace("br.com.jh.bridge.dev", "br.com.jh.bridge.lab31").replace(
                 "Bridge Teste", "Bridge Laboratório").replace(
                 "</application>", '<provider android:name="br.com.jh.bridge.ConnectLab$Sample" '
-                'android:authorities="br.com.jh.bridge.lab.sample" android:exported="false"/></application>').replace(
+                'android:authorities="br.com.jh.bridge.lab31.sample" android:exported="false"/></application>').replace(
                 "</manifest>", '<instrumentation android:name="br.com.jh.bridge.ConnectLab" '
-                'android:targetPackage="br.com.jh.bridge.lab"/></manifest>')
+                'android:targetPackage="br.com.jh.bridge.lab31"/></manifest>')
         mf = tmp / "AndroidManifest.xml"
         mf.write_text(manifest, encoding="utf8")
         link = [bt / "aapt2.exe", "link", "-I", android, "-A", ROOT / "assets", "--manifest", mf, tmp / "res.zip"]

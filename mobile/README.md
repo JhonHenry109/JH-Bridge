@@ -1,6 +1,6 @@
 # JH Bridge Mobile
 
-Prévia Android nativa. O programa distribuível usa br.com.jh.bridge, versionCode 3002, versionName 0.3.0-alpha, minSdk 30 e targetSdk 36. A variante de desenvolvimento é br.com.jh.bridge.dev, tem chave independente e permite depuração. Não use dados pessoais na variante de teste.
+Prévia Android nativa. O programa distribuível usa br.com.jh.bridge, versionCode 3003, versionName 0.3.1-alpha, minSdk 30 e targetSdk 36. A variante de desenvolvimento é br.com.jh.bridge.dev, tem chave independente e permite depuração. Não use dados pessoais na variante de teste.
 
 ## Compilar
 
@@ -30,7 +30,7 @@ Execute `.venv\Scripts\python.exe scripts\check_mobile_ui.py --lab CAMINHO_ABSOL
 
 ## Ensaio integrado em um emulador descartável
 
-Use o Android Emulator oficial com AOSP 30, bloqueio de tela sintético já configurado e um perfil novo sem vínculo. A porta 47653 do loopback do PC deve estar livre. Confira os relógios dos dois sistemas. Use apenas um dispositivo virtual criado para esse fim. O teste requer a chave local de desenvolvimento existente e gera um APK separado com o identificador `br.com.jh.bridge.lab`. Não envie esse APK para distribuição.
+Use o Android Emulator oficial com AOSP 30, bloqueio de tela sintético já configurado e um perfil novo sem vínculo. A porta 47653 do loopback do PC deve estar livre. Confira os relógios dos dois sistemas. Use apenas um dispositivo virtual criado para esse fim. O teste requer a chave local de desenvolvimento existente e gera um APK separado com o identificador `br.com.jh.bridge.lab31`. Não envie esse APK para distribuição.
 
 1. Repita o comando de compilação Android com `--lab`, sem `--bundle` ou `--initialize`, usando `--out dist\avd-lab`. O único arquivo produzido nessa pasta vazia deve ser `JH-Bridge-AVD-lab.apk`.
 2. Confirme o identificador do emulador com `adb devices`. Use apenas o serial do ambiente descartável. Rode `adb -s SERIAL_DO_EMULADOR install dist\avd-lab\JH-Bridge-AVD-lab.apk`.
